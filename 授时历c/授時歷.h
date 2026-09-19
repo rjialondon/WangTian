@@ -207,3 +207,10 @@ int    赤道宿度_小計校(小計位 出[4]);
 
 typedef struct { int 月, 無中氣, 含中氣; double 定朔; } 閏位;
 int 置閏(int 年, 勘 k, int n, 閏位 *出);   /* 出须容 n-1；返所出之数 */
+
+typedef struct { const char *宿; double 積; } 宿積位;
+typedef struct { const char *宿; double 推, 載, 差; } 異校位;
+int    四正赤道宿積度(int 年, 勘 k, 宿積位 出[28]);
+int    推黃道宿度(int 年, 勘 k, 宿積位 出[28]);
+int    黃道宿度_異表校(int 年, 勘 k, 異校位 出[28]);
+double 每日午中黃道日度(double 晨前夜半黃道日度, double 行定度);

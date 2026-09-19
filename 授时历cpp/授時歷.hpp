@@ -1570,4 +1570,57 @@ inline std::vector<閏位> 置閏(int 年, int n = 14, 勘 k = 原文) {
     return 出;
 }
 
+
+// 元史:23497-23498　求四正赤道宿積度／元史:23596-23600　推黃道宿度
+// **此术谓黃道宿度本自赤道宿度推之** —— 是元史一书之内自有互校之具：以赤道表推黃道表，
+// 与所載黃道宿度表逐宿相较，表甲之訛可由表乙照出。〔0919 正赖此定赤道宿度表室·奎
+// 二訛之位〕室奎既正，二十八宿之差皆在秒位（最大 0.0092 度）。
+// 元史:23642-23643　求每日午中黃道日度「置其日行定度**半之**，以加其日晨前夜半黃道日度」
+inline std::vector<std::pair<std::string, 分数>> 四正赤道宿積度(int 年, 勘 k = 原文) {
+    std::string 冬宿; 分数 冬宿度;
+    冬至赤道日度(年, 冬宿, 冬宿度, k);
+    auto& T = 赤道宿度();
+    size_t i0 = 0;
+    for (size_t i = 0; i < T.size(); ++i) if (T[i].名 == 冬宿) { i0 = i; break; }
+    分数 s = T[i0].度 - 冬宿度;                    // 距後度
+    std::vector<std::pair<std::string, 分数>> 出;
+    for (size_t i = 1; i <= 28; ++i) {
+        size_t j = (i0 + i) % 28;
+        出.emplace_back(T[j].名, s);
+        s += T[j].度;
+    }
+    return 出;
+}
+
+inline std::vector<std::pair<std::string, 分数>> 推黃道宿度(int 年, 勘 k = 原文) {
+    auto 積 = 四正赤道宿積度(年, k);
+    std::vector<分数> 黃積;
+    for (auto& x : 積) 黃積.push_back(赤道積度轉黃道(x.second));
+    std::vector<std::pair<std::string, 分数>> 出;
+    for (size_t i = 0; i < 28; ++i) {
+        分数 v = std::fmod(黃積[(i + 1) % 28] - 黃積[i], 週天度);
+        if (v < 0) v += 週天度;
+        出.emplace_back(積[i].first, v);
+    }
+    return 出;
+}
+
+// 以 推黃道宿度() 所推，校元史所載之黃道宿度表 —— **异表互证**。
+// 此非自源互拍（四版同出一码，照不出共同之误），乃元史自载二表而其术相通。
+inline std::vector<std::tuple<std::string, 分数, 分数, 分数>>
+黃道宿度_異表校(int 年 = 曆元, 勘 k = 原文) {
+    auto 推 = 推黃道宿度(年, k);
+    std::vector<std::tuple<std::string, 分数, 分数, 分数>> 出;
+    for (auto& x : 黃道宿度()) {
+        分数 p = 0;
+        for (auto& t : 推) if (t.first == x.名) { p = t.second; break; }
+        出.emplace_back(x.名, p, x.度, p - x.度);
+    }
+    return 出;
+}
+
+inline 分数 每日午中黃道日度(分数 晨前夜半黃道日度, 分数 行定度) {
+    return 晨前夜半黃道日度 + 行定度 / 2;
+}
+
 } // namespace 授時歷
