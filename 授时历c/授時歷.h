@@ -14,6 +14,7 @@
  */
 #ifndef 授時歷_H
 #define 授時歷_H
+#include "數表.h"
 
 /* ── 步氣朔第一（元史:23339-23355）── */
 #define 日周   10000
@@ -76,5 +77,91 @@ typedef struct {
     int    盈否, 疾否;
 } 朔位;
 int    定朔(int 年, 勘 k, int n, 朔位 *出);      /* 返回所出之数 */
+
+/* ── 步日躔第三之余 · 黃赤道互换（元史:23596-23653）── */
+double 黃道積度轉赤道(double L);
+double 赤道積度轉黃道(double A);
+double 宿周天(void);
+void   命宿(double 积, char *出);
+
+/* ── 步中星第五（元史:23856-23892）── */
+extern const double 北極出地, 冬至去極, 夏至去極, 冬至晝, 夏至晝;
+extern const double 昏明, 恒星日度, 半周天度, 半日周;
+double 入限(double 黃道積度, int *外);
+double 去極度(double 黃道積度, double *δ, int *外);
+double 半晝夜分(double 黃道積度);
+void   晝夜刻(double 半夜分, double *晝, double *夜);
+void   日出入晨昏(double 半夜分, double *日出, double *日入, double *晨, double *昏);
+void   更點率(double 晨分, double *更率, double *點率);
+void   更點辰刻(int 更, int 點, double 昏分, double 更率, double 點率, char *出);
+void   距中度更差度(double 晨分, double *距中分, double *距中度, double *更差度);
+int    昏明五更中星(double 晨分, double 午中赤道日度, char 出[6][48]);
+void   九服漏刻(double 去赤道内外度, double 至夜刻, double *夜刻, double *晝刻, double *至差刻);
+
+/* ── 步交會第六（元史:23894-24014）── */
+extern const double 交終分, 交中分, 交差, 交望, 交應秒, 交終度, 交中度;
+extern const double 正交, 中交, 日食陽歷限, 日食陽歷定法, 日食陰歷限, 日食陰歷定法;
+extern const double 月食限, 月食定法, 後準, 前準, 交終日;
+double 入交(long 积, double 閏餘, int 年);
+double 交定度(double 入交分, double 盈縮, int 盈否);
+double 半晝分(double 入盈縮歷定度, int 盈否);
+double 食甚定分(double 定分, int 月食, double *距午, const char **位);
+double 南北差(double 定度, double 距午定分, double 半晝, int *号);
+double 東西差(double 定度, double 距午定分, int *号);
+int    差之加減(int 盈否, double 定度, int 陰, int 前, int 南北);
+double 日食去交(double 交定, double 正交限, double 中交限, int *陰, int *前);
+double 月食去交(double 交定, int *陰, int *食);
+double 食分(double 去交, int 陰, int 月食);
+double 定用分(double 食分值, double 行度, int 月食);
+typedef struct { double 初虧, 食既, 食甚, 生光, 復圓, 定用, 既内, 既外; int 既; } 五限位;
+五限位 月食五限(double 食分值, double 行度, double 甚分);
+const char *食所起(double 食分值, int 陰, int 月食);
+double 帶食所見(double 食甚分, double 日出入分, double 初虧, double 復圓,
+                double 所食分, double 用分);
+typedef struct { int 月, 望, 日; double 定分, 甚分, 交定, 去交, 食分, 行度, 定度;
+                 int 陰, 前; double 初虧, 復圓, 定用; int 既; const char *所起; } 交位;
+int 交食(int 年, 勘 k, int n, 交位 *出);   /* 出须容 2n；返回所出之数 */
+
+/* ── 步月離第四之余 · 白道交周（元史:23757-23838）── */
+void   朔後平交(long 积, double 閏餘, int 年, double *平交日, double *平交入轉);
+void   正交日辰(int 年, 勘 k, int *日辰, double *分, double *平交日);
+double 正交黃道月度(int 年, 勘 k, double *距後度);
+double 正交二至後限(double 冬至距正交積度, int *冬至後);
+void   定差距差定限度(double 初末限, int 冬至後, double *定差, double *距差, double *定限度);
+double 白道出入赤道(double 定差, int 冬至後, double *白定差);
+double 白道去極度(double 交後初末限, double 白定差, int 正交後, double *内外度);
+
+/* ── 步五星第七（元史:24016-24299）── */
+double 五星盈縮差(const char *星, double 入歷度, int *盈否);
+double 平合(const char *星, int 年, 勘 k, double *後合分);
+double 入歷(const char *星, int 年, 勘 k, double 後合分);
+typedef struct { double 中積, 入歷, 盈縮; int 盈否; double 定積, 分; char 日辰[32]; } 平合位;
+平合位 平合定積(const char *星, int 年, 勘 k);
+int    諸段平行分(const char *星, double *出);
+typedef struct { const char *名; double 平行分, 增減差, 初日行, 末日行, 日差; } 段差位;
+int    諸段增減差(const char *星, 段差位 *出);
+int    每日星行(const char *星, int 段序, double *出, int 上限);
+double 見伏入盈縮歷(double 定積日, int *盈);
+double 定合見伏汎積(const char *星, double 定積日, double 盈縮差值, int 盈否,
+                    double 行差, int 退合);
+double 見伏行差(const char *星, double 段初日星行分, double 段初日太陽行分,
+                int 退合, int 水夕伏晨見);
+double 太陽盈縮積(double 定積日, int *盈否);
+double 太陽行度(double 入歷分);
+typedef struct { double 汎積, 行差, 太陽積; int 太陽盈;
+                 double 距合差日, 距合差度, 定積, 定星, 分; char 日辰[32]; } 定合位;
+定合位 定合定積定星(const char *星, int 年, 勘 k, int 退合);
+double 木火土定見伏(const char *星, double 汎積, int 見, int 晨, double 行差);
+double 金水定見伏(const char *星, double 汎積, int 見, int 晨, double 行差,
+                  double 太陽積, int 太陽盈);
+
+/* ── 步發斂第二之余（元史:23384-23443）── */
+extern const double 月閏_載;
+double 月閏(void);
+typedef struct { const char *名, *行; int 日; double 分; } 用事位;
+int    五行用事(int 年, 勘 k, 用事位 *出);
+int    中氣去經朔(int 年, 勘 k, int n, double *出);
+typedef struct { const char *氣; int 序; const char *候; int 日; double 分; } 候位;
+int    逐候(int 年, 勘 k, 候位 *出);   /* 出须容 72 */
 
 #endif
