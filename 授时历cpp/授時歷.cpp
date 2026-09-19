@@ -203,6 +203,19 @@ static void 对拍() {
         if (!v.empty())
             std::printf("每日行\t%s\t%zu\t%.8f\t%.8f\n", 星, v.size(), v.front(), v.back());
     }
+    for (const char* 星 : {"木", "火", "土", "金", "水"}) {
+        auto r = 定合定積定星(星, 1281);
+        std::printf("定合\t%s\t%.6f\t%.6f\t%.6f\t%d\t%.6f\t%.6f\t%.6f\t%.6f\t%s\n",
+                    星, r.汎積, r.行差, r.太陽積, r.太陽盈 ? 1 : 0,
+                    r.距合差日, r.距合差度, r.定積, r.定星, r.日辰.c_str());
+        for (int i = 0; i < 4; ++i) {
+            bool 見 = (i < 2), 晨 = (i % 2 == 0);
+            分数 v = (std::string(星) == "金" || std::string(星) == "水")
+                   ? 金水定見伏(星, r.汎積, 見, 晨, r.行差, r.太陽積, r.太陽盈)
+                   : 木火土定見伏(星, r.汎積, 見, 晨, r.行差);
+            std::printf("定見伏\t%s\t%d\t%d\t%.6f\n", 星, 見 ? 1 : 0, 晨 ? 1 : 0, v);
+        }
+    }
     for (分数 d : {0.0, 100.0, 200.0, 300.0}) {
         bool 盈; 分数 限 = 見伏入盈縮歷(d, 盈);
         std::printf("見伏歷\t%.0f\t%.6f\t%d\n", d, 限, 盈 ? 1 : 0);
