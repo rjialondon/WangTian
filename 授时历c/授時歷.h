@@ -214,3 +214,7 @@ int    四正赤道宿積度(int 年, 勘 k, 宿積位 出[28]);
 int    推黃道宿度(int 年, 勘 k, 宿積位 出[28]);
 int    黃道宿度_異表校(int 年, 勘 k, 異校位 出[28]);
 double 每日午中黃道日度(double 晨前夜半黃道日度, double 行定度);
+
+void 定朔弦望夜半晨昏入轉(double 經朔入轉, double 加減差, double 日下分,
+                          double 晨分, double 昏分,
+                          double *加時, double *夜半, double *晨轉, double *昏轉);
