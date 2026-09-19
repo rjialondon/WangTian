@@ -25,7 +25,8 @@
 import re, os, io, contextlib, importlib.util as u
 
 此 = os.path.dirname(os.path.abspath(__file__))
-观根 = os.path.abspath(os.path.join(此, "..", "..", ".."))
+# 〔0919 望天分支〕子树独立後，望天即是根，故上溯自三级改作一级。
+观根 = os.path.abspath(os.path.join(此, ".."))
 sp = u.spec_from_file_location("s", os.path.join(此, "授時歷七章.py"))
 m = u.module_from_spec(sp)
 with contextlib.redirect_stdout(io.StringIO()): sp.loader.exec_module(m)
