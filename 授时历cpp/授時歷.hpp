@@ -773,32 +773,95 @@ inline std::vector<分数> 諸段平行分(const std::string& 星) {
 //   水「半平行分」。
 //   〔阙〕伏遲二段之专法（24216-24222）係循环依赖，原文未言其解之序，不臆断。
 //         详见 ../授时历py/授時歷七章.py 之 諸段增減差 文档。
+// 無汎差之段 —— 明史:12820 夾注「凡五星之伏段及近留之遲段及退段皆無汎差」
+//   近留之遲段，明史:12834-12838 逐星列明
+inline bool 前遲(const std::string& 星, const std::string& 名) {
+    if (星 == "木" || 星 == "火") return 名 == "晨遲末";
+    if (星 == "土") return 名 == "晨遲";
+    if (星 == "金") return 名 == "夕遲末";
+    return 名 == "夕遲";
+}
+inline bool 後遲(const std::string& 星, const std::string& 名) {
+    if (星 == "木" || 星 == "火") return 名 == "夕遲初";
+    if (星 == "土") return 名 == "夕遲";
+    if (星 == "金") return 名 == "晨遲初";
+    return 名 == "晨遲";
+}
+
 struct 段差 { std::string 名; 分数 平行分, 增減差, 初日行, 末日行, 日差; };
+// 元史:24212-24231 ＋ 明史:12820-12853
+//   〔0919 解阙〕元史只言「加其日差之半」「倍其日差減之」而未言係何段之日差，
+//     故成循环依赖。明史夾注逐条标明「亦次段日差」「亦前段日差」「即前段日差」
+//     「後段日差」—— 所用皆**相邻段**之日差，非本段。循环遂解。
 inline std::vector<段差> 諸段增減差(const std::string& 星) {
     const auto& 表 = 段目(星);
     auto 平 = 諸段平行分(星);
-    std::vector<段差> 出;
-    for (size_t i = 0; i < 表.size(); ++i) {
-        分数 p = 平[i], 增;
-        bool 退 = std::string(表[i].名).find("退") != std::string::npos;
-        if (退) {
-            if (星 == "木" || 星 == "火" || 星 == "土") 增 = p * 6 / 10;
-            else if (星 == "金")                        增 = p * 3 / 2 / 10;
-            else                                        增 = p / 2;
-            增 = std::fabs(增);
-        } else {
-            分数 前 = (i > 0) ? 平[i-1] : p;
-            分数 後 = (i + 1 < 平.size()) ? 平[i+1] : p;
-            增 = std::fabs(前 - 後) * 2 / 10;
-        }
-        bool 前多後少 = (i > 0 && i + 1 < 平.size() && 平[i-1] > 平[i+1]);
-        分数 初日 = 前多後少 ? p + 增 : p - 增;
-        分数 末日 = 前多後少 ? p - 增 : p + 增;
-        分数 日差 = (表[i].段日 > 1) ? (增 * 2) / (表[i].段日 - 1) : 0.0;
-        出.push_back({表[i].名, p, 增, 初日, 末日, 日差});
+    size_t n = 表.size();
+    std::vector<分数> 增(n, 0), 初(n, 0), 末(n, 0), 差(n, 0);
+    std::vector<bool> 有(n, false);
+    auto 日差於 = [&](size_t i, 分数 g) {
+        return (表[i].段日 > 1) ? (g * 2) / (表[i].段日 - 1) : 0.0; };
+    auto 無汎差 = [&](const std::string& 名) {
+        return 名.find("伏") != std::string::npos || 名.find("退") != std::string::npos
+            || 前遲(星, 名) || 後遲(星, 名); };
+
+    // 第一轮·有汎差之段（通法）
+    for (size_t i = 0; i < n; ++i) {
+        std::string 名 = 表[i].名;
+        if (無汎差(名)) continue;
+        分数 前 = (i > 0) ? 平[i-1] : 平[i], 後 = (i+1 < n) ? 平[i+1] : 平[i];
+        分数 g = std::fabs(前 - 後) * 2 / 10;
+        bool 前多後少 = (i > 0 && i+1 < n && 平[i-1] > 平[i+1]);
+        增[i] = g; 有[i] = true;
+        初[i] = 前多後少 ? 平[i] + g : 平[i] - g;
+        末[i] = 前多後少 ? 平[i] - g : 平[i] + g;
+        差[i] = 日差於(i, g);
     }
+    // 第二轮·退段（专法。明史:12843「晨退減為初加為末，夕退加為初減為末」——
+    //   此加減係就行度之数值（正）而言，本码平行分带负号，故於绝对值上加減而後复号。
+    //   〔阙〕金水之退段方向明史未明言，暂从实证：金之夕退伏「減為初」方合段目所載。）
+    for (size_t i = 0; i < n; ++i) {
+        std::string 名 = 表[i].名;
+        if (名.find("退") == std::string::npos) continue;
+        分数 p = 平[i], g;
+        if (星 == "木" || 星 == "火" || 星 == "土") g = std::fabs(p * 6 / 10);
+        else if (星 == "金")                        g = std::fabs(p * 3 / 10 / 2);
+        else                                        g = std::fabs(p / 2);
+        bool 晨 = (名.rfind("晨", 0) == 0);
+        分数 a = std::fabs(p), 初絕;
+        if (星 == "木" || 星 == "火" || 星 == "土") 初絕 = 晨 ? a - g : a + g;
+        else                                        初絕 = 晨 ? a + g : a - g;
+        分数 号 = (p < 0) ? -1.0 : 1.0;
+        增[i] = g; 有[i] = true;
+        初[i] = 号 * 初絕; 末[i] = 号 * (2 * a - 初絕);
+        差[i] = 日差於(i, g);
+    }
+    // 第三轮·伏段与近留之遲段（依邻段之日差与初末日行分）
+    for (size_t i = 0; i < n; ++i) {
+        std::string 名 = 表[i].名;
+        if (名.find("退") != std::string::npos) continue;   // 退伏已归退法
+        分数 p = 平[i]; int 邻 = 0;
+        if (名 == "合伏" && i+1 < n && 有[i+1]) { 末[i] = 初[i+1] + 差[i+1]/2; 邻 = 1; }
+        else if (名.find("伏") != std::string::npos && i > 0 && 有[i-1]) {
+            初[i] = 末[i-1] + 差[i-1]/2; 邻 = 2; }
+        else if (前遲(星, 名) && i > 0 && 有[i-1]) { 初[i] = 末[i-1] - 2*差[i-1]; 邻 = 2; }
+        else if (後遲(星, 名) && i+1 < n && 有[i+1]) { 末[i] = 初[i+1] - 2*差[i+1]; 邻 = 1; }
+        if (!邻) continue;
+        分数 有值 = (名 == "合伏" || 邻 == 1) ? 末[i] : 初[i];
+        分数 g = std::fabs(有值 - p);
+        增[i] = g; 有[i] = true;
+        if (名 == "合伏")      初[i] = (末[i] < p) ? p + g : p - g;
+        else if (邻 == 2)     末[i] = (初[i] < p) ? p + g : p - g;
+        else                  初[i] = (末[i] < p) ? p + g : p - g;
+        差[i] = 日差於(i, g);
+    }
+    std::vector<段差> 出;
+    for (size_t i = 0; i < n; ++i)
+        出.push_back({表[i].名, 平[i], 增[i],
+                      有[i] ? 初[i] : 平[i], 有[i] ? 末[i] : 平[i], 差[i]});
     return 出;
 }
+
 // 元史:24232-24235　求每日晨前夜半星行宿次：置初日行分，以日差累損益之
 inline std::vector<分数> 每日星行(const std::string& 星, size_t 段序, int n = -1) {
     auto g = 諸段增減差(星);
