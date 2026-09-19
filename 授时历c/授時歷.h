@@ -247,3 +247,14 @@ int 每日星行宿次(const char *星, int 段序, double 初日夜半定星,
 
 typedef struct { const char *段; double 積日, 積度, 初行率, 限度; } 段積位;
 int 諸段(const char *星, int 年, 勘 k, 段積位 *出, double *末積日, double *末積度);
+
+typedef struct { int 序; double 加分, 積; } 立成位;
+int    立成(三次差 三, int n, double 步, double 号, 立成位 *出);
+double 立成_验(三次差 三, int n, double 步, double 号);
+double 盈縮差_又術(double 入歷分, int *盈否);
+double 遲疾差_又術(double 入轉分, int *疾否);
+double 五星盈縮差_又術(const char *星, double 入歷度, int *盈否);
+
+int 徑求合伏定日(const char *星, double 夜半黃道日度, double 星夜半黃道宿次,
+                 double 太陽行分, double 星行分, int 退合,
+                 double 次日日度, double 次日星宿次);

@@ -71,6 +71,17 @@ static void 自洽(void) {
         for (i2 = 0; i2 < 宿數; ++i2) if (fabs(xc[i2].差) > mx) mx = fabs(xc[i2].差);
         校("黃道宿度·異表校 最大差", mx, 0.0, 0.05);
     }
+    {   /* 〔一数二法·闭环〕元史三处「又術」皆引立成之表而不載其表；依明史造之 */
+        double mx2 = 0, a, b; int k2, 盈2;
+        校("立成·递推 vs 三次式（日躔盈）", 立成_验(盈, 90, 1.0, -1.0), 0.0, 1e-6);
+        校("立成·递推 vs 三次式（月離）", 立成_验(遲疾, 90, 1.0, -1.0), 0.0, 1e-6);
+        for (k2 = 0; k2 < 6; ++k2) {
+            a = 五星盈縮差("木", k2 * 歷策, &盈2);
+            b = 五星盈縮差_又術("木", k2 * 歷策, &盈2);
+            if (fabs(a - b) > mx2) mx2 = fabs(a - b);
+        }
+        校("又術 vs 三次式·於表点（五星木）", mx2, 0.0, 1e-9);
+    }
 
     puts("\n【六】步交會第六");
     校("日食陽歷 限÷定法 ＝ 全食十分", 日食陽歷限 * 100 / 日食陽歷定法, 10.0, 1e-9);
@@ -507,6 +518,35 @@ static void 補拍(void) {
                    rm[i4].序, rm[i4].定積, rm[i4].日宿, rm[i4].日度,
                    rm[i4].月宿, rm[i4].月度);
         {
+            {
+                static const double yx[5] = {0.0, 300000.0, 900000.0, 1500000.0, 2500000.0};
+                static const double cx[5] = {0.0, 30000.0, 70000.0, 170000.0, 250000.0};
+                static const char *ww[5] = {"木", "火", "土", "金", "水"};
+                static const char *s5[4] = {"木", "木", "金", "金"};
+                static const double r5[4] = {100.0, 100.0, 100.0, 99.5};
+                static const double x5[4] = {100.5, 102.0, 99.2, 100.2};
+                static const int t5[4] = {0, 0, 0, 1};
+                static const double n5[4] = {0, 0, 0, 100.5}, m5[4] = {0, 0, 0, 99.6};
+                double vv; int nn, i8, j8;
+                for (i8 = 0; i8 < 5; ++i8) {
+                    vv = 盈縮差_又術(yx[i8], &nn);
+                    printf("盈縮差又術\t%.0f\t%s\t%.8f\n", yx[i8], nn ? "盈" : "縮", vv);
+                }
+                for (i8 = 0; i8 < 5; ++i8) {
+                    vv = 遲疾差_又術(cx[i8], &nn);
+                    printf("遲疾差又術\t%.0f\t%s\t%.8f\n", cx[i8], nn ? "疾" : "遲", vv);
+                }
+                for (i8 = 0; i8 < 5; ++i8)
+                    for (j8 = 0; j8 < 4; ++j8) {
+                        vv = 五星盈縮差_又術(ww[i8], j8 * 歷策, &nn);
+                        printf("五星盈縮又術\t%s\t%d\t%s\t%.8f\n", ww[i8], j8, nn ? "盈" : "縮", vv);
+                    }
+                for (i8 = 0; i8 < 4; ++i8) {
+                    double 星行 = (strcmp(s5[i8], "金") == 0) ? 1.2 : 0.23;
+                    int r = 徑求合伏定日(s5[i8], r5[i8], x5[i8], 1.0, 星行, t5[i8], n5[i8], m5[i8]);
+                    printf("徑求合伏\t%s\t%.1f\t%.1f\t%d\t%d\n", s5[i8], r5[i8], x5[i8], t5[i8], r);
+                }
+            }
             static const char *w星[5] = {"木", "火", "土", "金", "水"};
             定星位 dx[32]; 月日位 my[32]; const char *su5[16]; double du5[16];
             int i7, j7, m7;
