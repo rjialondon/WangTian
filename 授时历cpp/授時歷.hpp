@@ -759,6 +759,75 @@ inline std::vector<段位> 諸段(const std::string& 星, int 年, 分数& 末�
     末日 = 积日; 末度 = 积度;
     return 出;
 }
+// 元史:24209-24211　求諸段平行分：以其段度率以其段日率除之
+inline std::vector<分数> 諸段平行分(const std::string& 星) {
+    std::vector<分数> 出;
+    for (auto& g : 段目(星)) 出.push_back(g.段日 ? g.平度 / g.段日 : 0.0);
+    return 出;
+}
+// 元史:24212-24231　求諸段增減差及日差
+//   汎差＝本段前後平行分相減；增減差＝汎差倍而退位；初末日行分＝平行分±增減差
+//   〔前多後少者加為初減為末，前少後多者減為初加為末〕
+//   總差＝增減差倍；日差＝總差÷（日率−1）
+//   退行诸段各星有专法：木火土「六因平行分退一位」、金「三因平行分半而退位」、
+//   水「半平行分」。
+//   〔阙〕伏遲二段之专法（24216-24222）係循环依赖，原文未言其解之序，不臆断。
+//         详见 ../授时历py/授時歷七章.py 之 諸段增減差 文档。
+struct 段差 { std::string 名; 分数 平行分, 增減差, 初日行, 末日行, 日差; };
+inline std::vector<段差> 諸段增減差(const std::string& 星) {
+    const auto& 表 = 段目(星);
+    auto 平 = 諸段平行分(星);
+    std::vector<段差> 出;
+    for (size_t i = 0; i < 表.size(); ++i) {
+        分数 p = 平[i], 增;
+        bool 退 = std::string(表[i].名).find("退") != std::string::npos;
+        if (退) {
+            if (星 == "木" || 星 == "火" || 星 == "土") 增 = p * 6 / 10;
+            else if (星 == "金")                        增 = p * 3 / 2 / 10;
+            else                                        增 = p / 2;
+            增 = std::fabs(增);
+        } else {
+            分数 前 = (i > 0) ? 平[i-1] : p;
+            分数 後 = (i + 1 < 平.size()) ? 平[i+1] : p;
+            增 = std::fabs(前 - 後) * 2 / 10;
+        }
+        bool 前多後少 = (i > 0 && i + 1 < 平.size() && 平[i-1] > 平[i+1]);
+        分数 初日 = 前多後少 ? p + 增 : p - 增;
+        分数 末日 = 前多後少 ? p - 增 : p + 增;
+        分数 日差 = (表[i].段日 > 1) ? (增 * 2) / (表[i].段日 - 1) : 0.0;
+        出.push_back({表[i].名, p, 增, 初日, 末日, 日差});
+    }
+    return 出;
+}
+// 元史:24232-24235　求每日晨前夜半星行宿次：置初日行分，以日差累損益之
+inline std::vector<分数> 每日星行(const std::string& 星, size_t 段序, int n = -1) {
+    auto g = 諸段增減差(星);
+    if (段序 >= g.size()) return {};
+    int N = (n < 0) ? static_cast<int>(段目(星)[段序].段日) : n;
+    分数 向 = (g[段序].初日行 > g[段序].末日行) ? -1.0 : 1.0;
+    std::vector<分数> 出;
+    for (int k = 0; k < (N > 0 ? N : 0); ++k)
+        出.push_back(g[段序].初日行 + 向 * g[段序].日差 * k);
+    return 出;
+}
+// 元史:24236-24240　求五星平合見伏入盈縮歷
+inline 分数 見伏入盈縮歷(分数 定積日, bool& 盈) {
+    分数 d = std::fmod(定積日, static_cast<分数>(歲實) / 日周);
+    if (d < 0) d += static_cast<分数>(歲實) / 日周;
+    盈 = (d <= 半歲周度);
+    分数 v = 盈 ? d : (d - 半歲周度);
+    return (v <= 象限) ? v : (半歲周度 - v);
+}
+// 元史:24241-24247　求五星定合定見定伏汎積
+inline 分数 定合見伏汎積(const std::string& 星, 分数 定積日, 分数 盈縮差值,
+                         bool 盈否, 分数 行差, bool 退合 = false) {
+    if (星 == "木" || 星 == "火" || 星 == "土") return 定積日;
+    分数 差 = 盈縮差值 * ((星 == "水") ? 2 : 1);
+    分数 日 = 行差 ? 差 / 行差 : 0.0;
+    if (退合) return 定積日 + (盈否 ? 日 : -日);
+    return 定積日 - (盈否 ? 日 : -日);
+}
+
 // 元史:24259-24263　求五星平合見伏行差
 inline 分数 見伏行差(const std::string& 星, 分数 段初日星行分, 分数 段初日太陽行分,
                      bool 退合 = false, bool 水夕伏晨見 = false) {
@@ -788,6 +857,22 @@ inline std::vector<用事> 五行用事(int 年, 勘 k = 原文) {
     }
     return 出;
 }
+// 元史:23388-23434　逐候：每氣三候，候策 ＝ 氣策 ÷ 3
+struct 候位 { const char* 氣; int 序; const char* 候; int 日; 分数 分; };
+inline std::vector<候位> 逐候(int 年, 勘 k = 原文) {
+    分数 候策 = 氣策 / 3;
+    int 日0; 分数 分0; 天正冬至(年, 日0, 分0, k);
+    分数 总 = static_cast<分数>(日0) * 日周 + 分0;
+    std::vector<候位> 出;
+    for (auto& g : 七十二候())
+        for (int j = 0; j < 3; ++j) {
+            出.push_back({g.氣, j, g.候[j],
+                          static_cast<int>(总 / 日周) % 紀法, std::fmod(总, 日周)});
+            总 += 候策;
+        }
+    return 出;
+}
+
 // 元史:23435-23438　推中氣去經朔
 inline std::vector<分数> 中氣去經朔(int 年, int n = 13, 勘 k = 原文) {
     int 日; 分数 分, 閏餘; long long 积;

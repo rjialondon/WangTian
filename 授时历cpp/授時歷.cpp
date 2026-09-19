@@ -195,6 +195,18 @@ static void 对拍() {
             bool 盈否; 分数 v = 五星盈縮差(星, h, 盈否);
             std::printf("五星盈縮\t%s\t%.1f\t%d\t%.8f\n", 星, h, 盈否 ? 1 : 0, v);
         }
+    for (const char* 星 : {"木", "火", "土", "金", "水"}) {
+        for (auto& g : 諸段增減差(星))
+            std::printf("段差\t%s\t%s\t%.8f\t%.8f\t%.8f\t%.8f\t%.8f\n",
+                        星, g.名.c_str(), g.平行分, g.增減差, g.初日行, g.末日行, g.日差);
+        auto v = 每日星行(星, 1);
+        if (!v.empty())
+            std::printf("每日行\t%s\t%zu\t%.8f\t%.8f\n", 星, v.size(), v.front(), v.back());
+    }
+    for (分数 d : {0.0, 100.0, 200.0, 300.0}) {
+        bool 盈; 分数 限 = 見伏入盈縮歷(d, 盈);
+        std::printf("見伏歷\t%.0f\t%.6f\t%d\n", d, 限, 盈 ? 1 : 0);
+    }
     // 白道交周
     {
         int 日辰; 分数 分, 平交日;
@@ -217,6 +229,8 @@ static void 对拍() {
     for (auto& u : 五行用事(1281))
         std::printf("用事\t%s\t%s\t%d\t%.4f\n", u.名, u.行, u.日, u.分);
     { int i = 0; for (分数 v : 中氣去經朔(1281, 13)) std::printf("中氣去朔\t%d\t%.6f\n", i++, v); }
+    { int i = 0; for (auto& c2 : 逐候(1281)) {
+        std::printf("候\t%d\t%s\t%d\t%s\t%d\t%.4f\n", i++, c2.氣, c2.序, c2.候, c2.日, c2.分); } }
     for (分数 L : {0.0, 半歲周度}) {
         分数 半 = 半晝夜分(L), 半夜 = 半日周 - 半, 晝, 夜, 日出, 日入, 晨, 昏, 更率, 點率;
         晝夜刻(半夜, 晝, 夜); 日出入晨昏(半夜, 日出, 日入, 晨, 昏); 更點率(晨, 更率, 點率);
