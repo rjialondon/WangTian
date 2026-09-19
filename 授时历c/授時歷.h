@@ -237,3 +237,13 @@ int    月食入更點(double 晨分, const double *諸分, int n, 更點位 *�
 double 食甚宿次(double 食甚入盈縮歷定度, int 盈否, int 年, int 望, 勘 k,
                 const char **宿, double *度);
 double 帶食既(double 食甚分, double 日出入分, double 既内分, double 既外分);
+
+typedef struct { const char *段; double 定星; const char *宿; double 度; } 定星位;
+typedef struct { const char *段; int 月數; double 入月; } 月日位;
+int 平合諸段加時定星(const char *星, int 年, 勘 k, 定星位 *出);
+int 平合諸段所在月日(const char *星, int 年, 勘 k, 月日位 *出);
+int 每日星行宿次(const char *星, int 段序, double 初日夜半定星,
+                 const char **宿出, double *度出, int 上限);
+
+typedef struct { const char *段; double 積日, 積度, 初行率, 限度; } 段積位;
+int 諸段(const char *星, int 年, 勘 k, 段積位 *出, double *末積日, double *末積度);

@@ -455,6 +455,18 @@ static void 補拍() {
         std::printf("定朔加時日月度\t%d\t%.6f\t%s\t%.6f\t%s\t%.6f\n",
                     std::get<0>(t), std::get<1>(t), std::get<2>(t).c_str(),
                     std::get<3>(t), std::get<4>(t).c_str(), std::get<5>(t));
+    for (const char* 星 : {"木", "火", "土", "金", "水"}) {
+        for (auto& t : 平合諸段加時定星(星, 1281))
+            std::printf("諸段加時定星\t%s\t%s\t%.6f\t%s\t%.6f\n", 星,
+                        std::get<0>(t).c_str(), std::get<1>(t),
+                        std::get<2>(t).c_str(), std::get<3>(t));
+        for (auto& t : 平合諸段所在月日(星, 1281))
+            std::printf("諸段所在月日\t%s\t%s\t%d\t%.6f\n", 星,
+                        std::get<0>(t).c_str(), std::get<1>(t), std::get<2>(t));
+    }
+    for (auto& t : 每日星行宿次("木", 1, 100.0, 5))
+        std::printf("每日星行宿次\t木\t1\t%d\t%s\t%.6f\n",
+                    std::get<0>(t), std::get<1>(t).c_str(), std::get<2>(t));
     for (auto t : {std::make_tuple(100000.0, 3000.0, true), std::make_tuple(200000.0, 7000.0, false)}) {
         auto r = 定朔望夜半入交(std::get<0>(t), std::get<1>(t), std::get<2>(t));
         std::printf("定朔望夜半入交\t%.1f\t%.1f\t%d\t%.6f\t%.6f\n",

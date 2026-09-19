@@ -507,6 +507,24 @@ static void 補拍(void) {
                    rm[i4].序, rm[i4].定積, rm[i4].日宿, rm[i4].日度,
                    rm[i4].月宿, rm[i4].月度);
         {
+            static const char *w星[5] = {"木", "火", "土", "金", "水"};
+            定星位 dx[32]; 月日位 my[32]; const char *su5[16]; double du5[16];
+            int i7, j7, m7;
+            for (i7 = 0; i7 < 5; ++i7) {
+                m7 = 平合諸段加時定星(w星[i7], 1281, 原文, dx);
+                for (j7 = 0; j7 < m7; ++j7)
+                    printf("諸段加時定星\t%s\t%s\t%.6f\t%s\t%.6f\n",
+                           w星[i7], dx[j7].段, dx[j7].定星, dx[j7].宿, dx[j7].度);
+                m7 = 平合諸段所在月日(w星[i7], 1281, 原文, my);
+                for (j7 = 0; j7 < m7; ++j7)
+                    printf("諸段所在月日\t%s\t%s\t%d\t%.6f\n",
+                           w星[i7], my[j7].段, my[j7].月數, my[j7].入月);
+            }
+            m7 = 每日星行宿次("木", 1, 100.0, su5, du5, 5);
+            for (j7 = 0; j7 < m7; ++j7)
+                printf("每日星行宿次\t木\t1\t%d\t%s\t%.6f\n", j7, su5[j7], du5[j7]);
+        }
+        {
             static const double 汎表[2] = {100000.0, 200000.0}, 餘表[2] = {3000.0, 7000.0};
             static const int 大表[2] = {1, 0};
             static const double 更表[5] = {8000.0, 8800.0, 0.0, 1800.0, 5000.0};
