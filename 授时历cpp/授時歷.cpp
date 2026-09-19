@@ -455,6 +455,29 @@ static void 補拍() {
         std::printf("定朔加時日月度\t%d\t%.6f\t%s\t%.6f\t%s\t%.6f\n",
                     std::get<0>(t), std::get<1>(t), std::get<2>(t).c_str(),
                     std::get<3>(t), std::get<4>(t).c_str(), std::get<5>(t));
+    for (auto t : {std::make_tuple(100000.0, 3000.0, true), std::make_tuple(200000.0, 7000.0, false)}) {
+        auto r = 定朔望夜半入交(std::get<0>(t), std::get<1>(t), std::get<2>(t));
+        std::printf("定朔望夜半入交\t%.1f\t%.1f\t%d\t%.6f\t%.6f\n",
+                    std::get<0>(t), std::get<1>(t), std::get<2>(t) ? 1 : 0, r.first, r.second);
+    }
+    for (分数 v : {8000.0, 8800.0, 0.0, 1800.0, 5000.0}) {
+        auto r = 月食入更點(2000.0, {v})[0];
+        std::printf("月食入更點\t%.1f\t%d\t%d\n", std::get<0>(r), std::get<1>(r), std::get<2>(r));
+    }
+    for (auto t : {std::make_tuple(100.0, true, false), std::make_tuple(100.0, true, true),
+                   std::make_tuple(50.0, false, false)}) {
+        std::string 宿; 分数 d;
+        分数 定積 = 食甚宿次(std::get<0>(t), std::get<1>(t), 1281, std::get<2>(t), 宿, d);
+        std::printf("食甚宿次\t%.1f\t%s\t%d\t%.6f\t%s\t%.6f\n",
+                    std::get<0>(t), std::get<1>(t) ? "盈" : "縮", std::get<2>(t) ? 1 : 0,
+                    定積, 宿.c_str(), d);
+    }
+    for (auto t : {std::make_tuple(5000.0, 4800.0, 300.0, 700.0),
+                   std::make_tuple(5000.0, 4000.0, 300.0, 700.0)}) {
+        std::printf("帶食既\t%.1f\t%.1f\t%.1f\t%.1f\t%.6f\n",
+                    std::get<0>(t), std::get<1>(t), std::get<2>(t), std::get<3>(t),
+                    帶食既(std::get<0>(t), std::get<1>(t), std::get<2>(t), std::get<3>(t)));
+    }
     for (分数 L : {0.0, 91.314375, 182.62875, 273.0}) {
         分数 h = 半晝夜分(L), 半夜 = 半日周 - h, 日出, 日入, 晨, 昏;
         日出入晨昏(半夜, 日出, 日入, 晨, 昏);

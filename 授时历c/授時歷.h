@@ -109,7 +109,7 @@ double 半晝分(double 入盈縮歷定度, int 盈否);
 double 食甚定分(double 定分, int 月食, double *距午, const char **位);
 double 南北差(double 定度, double 距午定分, double 半晝, int *号);
 double 東西差(double 定度, double 距午定分, int *号);
-int    差之加減(int 盈否, double 定度, int 陰, int 前, int 南北);
+int    差之加減(int 盈否, double 定度, int 陰, int 前, int 南北, int 中前);
 double 日食去交(double 交定, double 正交限, double 中交限, int *陰, int *前);
 double 月食去交(double 交定, int *陰, const char **前後);
 double 食分(double 去交, int 陰, int 月食);
@@ -229,3 +229,11 @@ int    每交白道積度及宿次(int 年, 勘 k, 白道位 出[28]);
 typedef struct { int 序; double 定積; const char *日宿; double 日度;
                  const char *月宿; double 月度; } 日月位;
 int 定朔弦望加時日月度(int 年, 勘 k, int n, 日月位 *出);
+
+void   定朔望夜半入交(double 入交汎日, double 經朔望小餘, int 大月,
+                      double *夜半, double *次);
+typedef struct { double 分; int 更, 點; } 更點位;
+int    月食入更點(double 晨分, const double *諸分, int n, 更點位 *出);
+double 食甚宿次(double 食甚入盈縮歷定度, int 盈否, int 年, int 望, 勘 k,
+                const char **宿, double *度);
+double 帶食既(double 食甚分, double 日出入分, double 既内分, double 既外分);
