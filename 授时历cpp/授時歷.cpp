@@ -455,6 +455,12 @@ static void 補拍() {
         std::printf("定朔加時日月度\t%d\t%.6f\t%s\t%.6f\t%s\t%.6f\n",
                     std::get<0>(t), std::get<1>(t), std::get<2>(t).c_str(),
                     std::get<3>(t), std::get<4>(t).c_str(), std::get<5>(t));
+    for (分数 L : {0.0, 91.314375, 182.62875, 273.0}) {
+        分数 h = 半晝夜分(L), 半夜 = 半日周 - h, 日出, 日入, 晨, 昏;
+        日出入晨昏(半夜, 日出, 日入, 晨, 昏);
+        for (auto& t : 昏明五更中星(晨, 315.1075))
+            std::printf("昏明五更中星\t%.4f\t%s\t%s\n", L, t.first.c_str(), t.second.c_str());
+    }
     for (分数 L : {0.0, 100.0, 200.0, 300.0}) {
         std::string 宿; 分数 度;
         分数 赤 = 定朔弦望加時赤道月度(L, 1281, 宿, 度);

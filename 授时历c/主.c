@@ -500,14 +500,24 @@ static void 補拍(void) {
         }
     }
     {
-        static const double L表[4] = {0.0, 100.0, 200.0, 300.0};
-        交積位 jq[28]; 白道位 bd[28]; const char *宿; double 度, 赤; int i3;
         日月位 rm[8]; int i4;
         定朔弦望加時日月度(1281, 原文, 6, rm);
         for (i4 = 0; i4 < 6; ++i4)
             printf("定朔加時日月度\t%d\t%.6f\t%s\t%.6f\t%s\t%.6f\n",
                    rm[i4].序, rm[i4].定積, rm[i4].日宿, rm[i4].日度,
                    rm[i4].月宿, rm[i4].月度);
+        static const double Lz表[4] = {0.0, 91.314375, 182.62875, 273.0};
+        static const char *更名[6] = {"昏", "1更", "2更", "3更", "4更", "曉"};
+        char 中星[6][48]; double hh, 半夜, 日出2, 日入2, 晨2, 昏2; int i5, j5;
+        for (i5 = 0; i5 < 4; ++i5) {
+            hh = 半晝夜分(Lz表[i5]); 半夜 = 半日周 - hh;
+            日出入晨昏(半夜, &日出2, &日入2, &晨2, &昏2);
+            昏明五更中星(晨2, 315.1075, 中星);
+            for (j5 = 0; j5 < 6; ++j5)
+                printf("昏明五更中星\t%.4f\t%s\t%s\n", Lz表[i5], 更名[j5], 中星[j5]);
+        }
+        static const double L表[4] = {0.0, 100.0, 200.0, 300.0};
+        交積位 jq[28]; 白道位 bd[28]; const char *宿; double 度, 赤; int i3;
         for (i3 = 0; i3 < 4; ++i3) {
             赤 = 定朔弦望加時赤道月度(L表[i3], 1281, 原文, &宿, &度);
             printf("定朔弦望赤道月度\t%.1f\t%.8f\t%s\t%.6f\n", L表[i3], 赤, 宿, 度);
