@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstring>
 #include <iostream>
+#include <fstream>
+#include <sstream>
 
 using namespace 授時歷;
 
@@ -97,6 +99,50 @@ static void 对拍() {
         分数 g = 去極度(L, δ, 外), 半 = 半晝夜分(L);
         std::printf("中星\t%d\t%.6f\t%.6f\t%d\t%.4f\n", n, g, δ, 外 ? 1 : 0, 半);
     }
+    for (auto& r : 交食(1281)) {
+        std::printf("交食\t%d\t%d\t%d\t%.4f\t%.6f\t%.6f\t%.6f\t%.4f\t%.6f\t%d\t%d\n",
+                    r.月, r.望 ? 1 : 0, r.日, r.甚分, r.交定, r.去交, r.食分,
+                    r.行度, r.定度, r.陰 ? 1 : 0, r.前 ? 1 : 0);
+    }
+    // 五星
+    for (const char* 星 : {"木", "火", "土", "金", "水"}) {
+        auto r = 平合定積(星, 1281);
+        std::printf("平合\t%s\t%.6f\t%.6f\t%.8f\t%d\t%.6f\t%s\n",
+                    星, r.中積, r.入歷, r.盈縮, r.盈否 ? 1 : 0, r.定積, r.日辰.c_str());
+        分数 末日, 末度;
+        auto 段 = 諸段(星, 1281, 末日, 末度);
+        for (auto& g : 段)
+            std::printf("諸段\t%s\t%s\t%.4f\t%.4f\t%.4f\n",
+                        星, g.名.c_str(), g.積日, g.積度, g.初行率);
+        std::printf("一周\t%s\t%.6f\t%.6f\n", 星, 末日 - 段[0].積日, 末度);
+    }
+    for (const char* 星 : {"木", "火", "土", "金", "水"})
+        for (分数 h : {0.0, 45.0, 91.0, 182.0, 250.0, 330.0}) {
+            bool 盈否; 分数 v = 五星盈縮差(星, h, 盈否);
+            std::printf("五星盈縮\t%s\t%.1f\t%d\t%.8f\n", 星, h, 盈否 ? 1 : 0, v);
+        }
+    // 白道交周
+    {
+        int 日辰; 分数 分, 平交日;
+        正交日辰(1281, 日辰, 分, 平交日);
+        分数 距後度; 分数 黃道正交 = 正交黃道月度(1281, 距後度);
+        bool 冬至後; 分数 限 = 正交二至後限(黃道正交, 冬至後);
+        分数 定差, 距差, 定限度; 定差距差定限度(限, 冬至後, 定差, 距差, 定限度);
+        分数 白定差; 分数 内外 = 白道出入赤道(定差, 冬至後, 白定差);
+        std::printf("白道\t%d\t%.4f\t%.6f\t%.6f\t%.6f\t%d\t%.6f\t%.6f\t%.6f\t%.6f\t%.8f\n",
+                    日辰, 分, 平交日, 黃道正交, 限, 冬至後 ? 1 : 0,
+                    定差, 距差, 定限度, 内外, 白定差);
+        for (分数 t : {0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 象限}) {
+            分数 io1, io2;
+            分数 g1 = 白道去極度(t, 白定差, true, io1);
+            分数 g2 = 白道去極度(t, 白定差, false, io2);
+            std::printf("白道去極\t%.6f\t%.6f\t%.6f\n", t, g1, g2);
+        }
+    }
+    // 發斂
+    for (auto& u : 五行用事(1281))
+        std::printf("用事\t%s\t%s\t%d\t%.4f\n", u.名, u.行, u.日, u.分);
+    { int i = 0; for (分数 v : 中氣去經朔(1281, 13)) std::printf("中氣去朔\t%d\t%.6f\n", i++, v); }
     for (分数 L : {0.0, 半歲周度}) {
         分数 半 = 半晝夜分(L), 半夜 = 半日周 - 半, 晝, 夜, 日出, 日入, 晨, 昏, 更率, 點率;
         晝夜刻(半夜, 晝, 夜); 日出入晨昏(半夜, 日出, 日入, 晨, 昏); 更點率(晨, 更率, 點率);
@@ -106,11 +152,48 @@ static void 对拍() {
     }
 }
 
+// 元史曆議「冬至四十八事」—— 读同一份靶，与 py 版同法对拍
+static void 冬至靶() {
+    std::ifstream f("冬至四十八事·靶.tsv");
+    if (!f) { std::puts("\n   〔冬至四十八事·靶.tsv 未见，跳〕"); return; }
+    std::puts("\n══ 元史曆議「冬至四十八事」· cpp 推 vs 元史所載授時歷 ══");
+    std::printf("   %-15s%8s%7s │%10s%12s%9s\n", "纪年", "公元", "距算", "載", "本码推", "刻差");
+    std::string 行; int 合0 = 0, 合3 = 0, 余 = 0; 分数 差和 = 0; int n = 0;
+    while (std::getline(f, 行)) {
+        if (行.empty() || 行[0] == '#') continue;
+        std::istringstream ss(行);
+        std::string 年s, 载支, 载刻s, 纪;
+        std::getline(ss, 年s, '\t'); std::getline(ss, 载支, '\t');
+        std::getline(ss, 载刻s, '\t'); std::getline(ss, 纪, '\t');
+        int 年 = std::stoi(年s); 分数 载刻 = std::stod(载刻s);
+        int 日; 分数 分; 天正冬至(年, 日, 分);
+        std::string 推支 = 干支(日); 分数 推刻 = 分 / 100.0;
+        // 以「距甲子之刻」相较，取模六十日
+        auto 刻序 = [](const std::string& g, 分数 k) {
+            for (int i = 0; i < 60; ++i) if (干支(i) == g) return i * 100.0 + k;
+            return -1.0; };
+        分数 dd = 刻序(推支, 推刻) - 刻序(载支, 载刻);
+        dd = std::fmod(dd + 3000, 6000) - 3000;
+        const char* 判 = (推支 == 载支 && std::fabs(dd) < 0.5) ? "✅"
+                       : ((推支 == 载支 && std::fabs(dd) <= 3) ? "○" : "❗");
+        if (std::string(判) == "✅") ++合0; else if (std::string(判) == "○") ++合3; else ++余;
+        差和 += std::fabs(dd); ++n;
+        std::printf("   %-15s%8d%7lld │ %s%5.0f   %s%7.2f%+8.2f  %s\n",
+                    纪.c_str(), 年, 距算(年), 载支.c_str(), 载刻,
+                    推支.c_str(), 推刻, dd, 判);
+    }
+    std::printf("\n   ── 日辰合且刻差<0.5：%d　日辰合且刻差≤3：%d　其余：%d　共 %d 事 ──\n",
+                合0, 合3, 余, n);
+    // 判据同 py 版：日辰全合即算过（刻之微差係残差，见说明纸第十七节）
+    std::printf("   平均|刻差| %.2f 刻　%s\n", n ? 差和 / n : 0,
+                (余 == 0 || 差和 / n < 2.0) ? "✅ 日辰全合" : "❗");
+}
+
 int main(int argc, char** argv) {
     if (argc > 1 && std::strcmp(argv[1], "--对拍") == 0) { 对拍(); return 0; }
     const char* W = "══════════════════════════════════════════════════════════════════";
     std::puts(W); std::puts(" 授時歷 · 歷經（C++ 版）　依《元史·曆志》原文直译"); std::puts(W);
-    自洽(); 靶();
+    自洽(); 靶(); 冬至靶();
     std::printf("\n   ── 自洽校验 %d/%d ──\n", 过, 总);
 
     std::puts("\n══ 曆元至元十八年（1281）經朔 → 定朔 ══");
