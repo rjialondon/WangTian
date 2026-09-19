@@ -463,6 +463,16 @@ static void 補拍(void) {
                    sm[i].方, sm[i].載, sm[i].算, sm[i].差);
     }
     {
+        static const int y表[3] = {1280, 1281, 1283};
+        閏位 lr[64]; int mm, jj;
+        for (i = 0; i < 3; ++i) {
+            mm = 置閏(y表[i], 原文, 14, lr);
+            for (jj = 0; jj < mm; ++jj)
+                printf("置閏\t%d\t%d\t%d\t%.4f\t%d\n",
+                       y表[i], lr[jj].月, lr[jj].無中氣, lr[jj].定朔, lr[jj].含中氣);
+        }
+    }
+    {
         static const double 积表[4] = {0.0, 100.0, 315.1075, 364.0};
         for (i = 0; i < 4; ++i) {
             double d; const char *s;

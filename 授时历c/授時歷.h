@@ -20,6 +20,7 @@
 #define 日周   10000
 #define 紀法   60
 #define 曆元   1281              /* 至元十八年歲次辛巳為元 */
+#define 曆元冬至年 (曆元 - 1)     /* ＝ 1280 —— 距算之基准年（詳見 距算()） */
 extern const long 歲實;          /* 3652425 */
 extern const double 朔實, 氣策, 弦策;
 extern const long 氣應, 閏應, 旬周;
@@ -110,7 +111,7 @@ double 南北差(double 定度, double 距午定分, double 半晝, int *号);
 double 東西差(double 定度, double 距午定分, int *号);
 int    差之加減(int 盈否, double 定度, int 陰, int 前, int 南北);
 double 日食去交(double 交定, double 正交限, double 中交限, int *陰, int *前);
-double 月食去交(double 交定, int *陰, int *食);
+double 月食去交(double 交定, int *陰, const char **前後);
 double 食分(double 去交, int 陰, int 月食);
 double 定用分(double 食分值, double 行度, int 月食);
 typedef struct { double 初虧, 食既, 食甚, 生光, 復圓, 定用, 既内, 既外; int 既; } 五限位;
@@ -203,3 +204,6 @@ int    逐日晨昏白道宿次(double 起晨昏度, int 相距日, double 相�
 double 諸段初日夜半定星(double 初行率, double 加時分, double 加時定星, int 退);
 typedef struct { const char *方; double 載, 算, 差; } 小計位;
 int    赤道宿度_小計校(小計位 出[4]);
+
+typedef struct { int 月, 無中氣, 含中氣; double 定朔; } 閏位;
+int 置閏(int 年, 勘 k, int n, 閏位 *出);   /* 出须容 n-1；返所出之数 */

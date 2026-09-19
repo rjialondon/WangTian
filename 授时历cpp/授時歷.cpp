@@ -424,6 +424,10 @@ static void 補拍() {
     for (auto& t : 赤道宿度_小計校())
         std::printf("赤道宿度小計校\t%s\t%.4f\t%.4f\t%+.4f\n",
                     std::get<0>(t).c_str(), std::get<1>(t), std::get<2>(t), std::get<3>(t));
+    for (int y : {1280, 1281, 1283})
+        for (auto& r : 置閏(y, 14))
+            std::printf("置閏\t%d\t%d\t%d\t%.4f\t%d\n",
+                        y, r.月, r.無中氣 ? 1 : 0, r.定朔, r.含中氣);
     for (分数 积 : {0.0, 100.0, 315.1075, 364.0}) {
         auto r = 命宿於(积, 赤道宿度(), "虚", 6.0);
         std::printf("命宿赤道\t%.4f\t%s\t%.6f\n", 积, r.first.c_str(), r.second);
