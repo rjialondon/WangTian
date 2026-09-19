@@ -292,8 +292,127 @@ static void 冬至靶() {
                 (余 == 0 || 差和 / n < 2.0) ? "✅ 日辰全合" : "❗");
 }
 
+
+// 〔0919 補〕十六术之对拍
+static void 補拍() {
+    using namespace 授時歷;
+    std::printf("#\t授時歷補拍\tv1\n");
+    for (分数 分 : {7815.625, 8000.0, 9000.0, 9999.0, 7000.0}) {
+        auto v = 沒日(0.0, 分);
+        if (v) std::printf("沒日\t%.4f\t%.8f\n", 分, *v);
+        else   std::printf("沒日\t%.4f\t-\n", 分);
+    }
+    for (分数 分 : {0.0, 1000.0, 4694.07, 4000.0, 6000.0}) {
+        auto v = 滅日(0.0, 分);
+        if (v) std::printf("滅日\t%.4f\t%.8f\n", 分, *v);
+        else   std::printf("滅日\t%.4f\t-\n", 分);
+    }
+    for (int y : {-883, 435, 724, 1007, 1277, 1280, 1281, 1500, 2026}) {
+        std::string 宿; 分数 度;
+        std::printf("周天分於\t%d\t%lld\n", y, 周天分於(y));
+        分数 v = 冬至赤道日度(y, 宿, 度);
+        std::printf("冬至赤道日度\t%d\t%.8f\t%s\t%.6f\n", y, v, 宿.c_str(), 度);
+        v = 冬至加時黃道日度(y, 宿);
+        std::printf("冬至加時黃道日度\t%d\t%.8f\t%s\n", y, v, 宿.c_str());
+        std::printf("黃赤道差\t%d\t%.8f\n", y, 黃赤道差(y));
+        std::printf("四正定象度\t%d\t%.8f\n", y, 四正定象度(y));
+    }
+    for (int y : {1281, 1277}) {
+        for (auto& t : 四正赤道日度(y))
+            std::printf("四正赤道日度\t%d\t%s\t%s\t%.6f\n", y,
+                        std::get<0>(t).c_str(), std::get<1>(t).c_str(), std::get<2>(t));
+        分数 定象;
+        for (auto& t : 四正加時黃道日度(y, 定象))
+            std::printf("四正加時黃道日度\t%d\t%s\t%s\t%.6f\n", y,
+                        std::get<0>(t).c_str(), std::get<1>(t).c_str(), std::get<2>(t));
+        for (auto& t : 四正晨前夜半日度(y))
+            std::printf("四正晨前夜半日度\t%d\t%s\t%.6f\t%.4f\t%.6f\n", y,
+                        std::get<0>(t).c_str(), std::get<1>(t), std::get<2>(t), std::get<3>(t));
+        std::string 宿, 正; 分数 宿度, 距差; bool 在初;
+        分数 v = 月離赤道正交宿度(y, 宿, 宿度, 正, 在初, 距差);
+        std::printf("月離赤道正交宿度\t%d\t%.6f\t%s\t%.6f\t%s\t%s\t%.6f\n",
+                    y, v, 宿.c_str(), 宿度, 正.c_str(), 在初 ? "初限" : "末限", 距差);
+    }
+    std::vector<分数> 行率;
+    for (int i = 0; i < 100; ++i) 行率.push_back(1.0 + i * 0.0001);
+    {
+        const int n表[3] = {90, 30, 10};
+        const 分数 d表[3] = {91.5, 30.4, 10.1};
+        for (int i = 0; i < 3; ++i) {
+            auto v = 逐日夜半黃道日度(77.75, n表[i], d表[i], 行率);
+            std::printf("逐日夜半黃道日度\t%d\t%.4f\t%zu\t%.8f\t%.8f\n",
+                        n表[i], d表[i], v.size(), v.front(), v.back());
+        }
+    }
+    {
+        const int n表[3] = {15, 7, 27};
+        const 分数 d表[3] = {190.0, 92.0, 355.0};
+        const 分数 q表[3] = {0.0, 5.0, 13.0};
+        for (int i = 0; i < 3; ++i) {
+            auto v = 逐日晨昏白道宿次(100.0, n表[i], d表[i], q表[i]);
+            std::printf("逐日晨昏白道宿次\t%d\t%.4f\t%.1f\t%zu\t%.8f\t%.8f\n",
+                        n表[i], d表[i], q表[i], v.size(), v.front(), v.back());
+        }
+    }
+    {
+        const 分数 a表[3] = {0.0, 100.0, 350.0}, b表[3] = {30.0, 50.0, 10.0};
+        for (int i = 0; i < 3; ++i)
+            std::printf("每日午中黃道積度\t%.2f\t%.2f\t%.8f\n",
+                        a表[i], b表[i], 每日午中黃道積度(a表[i], b表[i]));
+    }
+    for (auto& x : 黃道十二次()) {
+        分数 积 = 黃道積度於(x.宿, x.度);
+        std::string 辰刻;
+        std::printf("黃道十二次\t%s\t%.4f\t%s\t%s\t%.6f\n", x.宿, x.度, x.次, x.辰, 积);
+        分数 v = 入十二次時刻(积, 积 - 0.6, 1.0154, 辰刻);
+        std::printf("入十二次時刻\t%s\t%.6f\t%s\n", x.次, v, 辰刻.c_str());
+    }
+    for (分数 d : {0.0, 5.0, 13.0, 20.0, 27.0, 27.5})
+        std::printf("轉定度於\t%.1f\t%.4f\n", d, 轉定度於(d));
+    {
+        const 分数 f表[3] = {5000.0, 2000.0, 9000.0}, r表[3] = {13.0, 0.0, 27.0},
+                   j表[3] = {100.0, 50.0, 300.0};
+        for (int i = 0; i < 3; ++i) {
+            std::printf("夜半月度\t%.1f\t%.1f\t%.2f\t%.8f\n",
+                        f表[i], r表[i], j表[i], 夜半月度(f表[i], r表[i], j表[i]));
+            std::printf("晨昏月度\t%.1f\t%.1f\t%.2f\t%.8f\n",
+                        f表[i], r表[i], j表[i], 晨昏月度(f表[i], r表[i], j表[i]));
+        }
+    }
+    {
+        const 分数 交表[4] = {120.0, 0.0, 300.0, 50.0},
+                   月表[4] = {200.0, 45.0, 100.0, 200.0},
+                   限表[4] = {98.0, 98.0, 110.0, 86.0};
+        for (int i = 0; i < 4; ++i) {
+            分数 定差, 限; std::string 名;
+            分数 v = 定朔弦望加時白道月度(交表[i], 月表[i], 限表[i], 定差, 名, 限);
+            std::printf("定朔弦望加時白道月度\t%.1f\t%.1f\t%.1f\t%.8f\t%.8f\t%s\t%.6f\n",
+                        交表[i], 月表[i], 限表[i], v, 定差, 名.c_str(), 限);
+        }
+    }
+    {
+        const 分数 率表[3] = {0.23, 1.275, 0.06}, 分表[3] = {5000.0, 2000.0, 9000.0},
+                   星表[3] = {100.0, 50.0, 300.0};
+        for (int i = 0; i < 3; ++i)
+            std::printf("諸段初日夜半定星\t%.4f\t%.1f\t%.2f\t%.8f\t%.8f\n",
+                        率表[i], 分表[i], 星表[i],
+                        諸段初日夜半定星(率表[i], 分表[i], 星表[i], false),
+                        諸段初日夜半定星(率表[i], 分表[i], 星表[i], true));
+    }
+    for (auto& t : 赤道宿度_小計校())
+        std::printf("赤道宿度小計校\t%s\t%.4f\t%.4f\t%+.4f\n",
+                    std::get<0>(t).c_str(), std::get<1>(t), std::get<2>(t), std::get<3>(t));
+    for (分数 积 : {0.0, 100.0, 315.1075, 364.0}) {
+        auto r = 命宿於(积, 赤道宿度(), "虚", 6.0);
+        std::printf("命宿赤道\t%.4f\t%s\t%.6f\n", 积, r.first.c_str(), r.second);
+        auto q = 命宿於(积, 黃道宿度());
+        std::printf("命宿黃道\t%.4f\t%s\t%.6f\n", 积, q.first.c_str(), q.second);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc > 1 && std::strcmp(argv[1], "--对拍") == 0) { 对拍(); return 0; }
+    if (argc > 1 && std::strcmp(argv[1], "--補拍") == 0) { 補拍(); return 0; }
     const char* W = "══════════════════════════════════════════════════════════════════";
     std::puts(W); std::puts(" 授時歷 · 歷經（C++ 版）　依《元史·曆志》原文直译"); std::puts(W);
     自洽(); 靶(); 冬至靶();

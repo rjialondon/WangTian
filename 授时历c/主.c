@@ -310,10 +310,150 @@ static void 对拍(void) {
     }
 }
 
+
+/* 〔0919 補〕十六术之对拍 */
+static void 補拍(void) {
+    static const double 沒表[5] = {7815.625, 8000.0, 9000.0, 9999.0, 7000.0};
+    static const double 滅表[5] = {0.0, 1000.0, 4694.07, 4000.0, 6000.0};
+    static const int 年表[9] = {-883, 435, 724, 1007, 1277, 1280, 1281, 1500, 2026};
+    static const int 年2[2] = {1281, 1277};
+    double v, 行率[100], 出[512];
+    int i, j;
+    printf("#\t授時歷補拍\tv1\n");
+    for (i = 0; i < 5; ++i) {
+        if (沒日(0.0, 沒表[i], &v)) printf("沒日\t%.4f\t%.8f\n", 沒表[i], v);
+        else                        printf("沒日\t%.4f\t-\n", 沒表[i]);
+    }
+    for (i = 0; i < 5; ++i) {
+        if (滅日(0.0, 滅表[i], &v)) printf("滅日\t%.4f\t%.8f\n", 滅表[i], v);
+        else                        printf("滅日\t%.4f\t-\n", 滅表[i]);
+    }
+    for (i = 0; i < 9; ++i) {
+        int y = 年表[i]; const char *宿; double 度;
+        printf("周天分於\t%d\t%ld\n", y, 周天分於(y, 原文));
+        v = 冬至赤道日度(y, 原文, &宿, &度);
+        printf("冬至赤道日度\t%d\t%.8f\t%s\t%.6f\n", y, v, 宿, 度);
+        v = 冬至加時黃道日度(y, 原文, &宿);
+        printf("冬至加時黃道日度\t%d\t%.8f\t%s\n", y, v, 宿);
+        printf("黃赤道差\t%d\t%.8f\n", y, 黃赤道差(y, 原文));
+        printf("四正定象度\t%d\t%.8f\n", y, 四正定象度(y, 原文));
+    }
+    for (i = 0; i < 2; ++i) {
+        int y = 年2[i];
+        const char *名[4], *宿[4]; double 度[4], 定象;
+        double 日[4], 分[4], 夜半[4];
+        const char *s, *正; double 宿度, 距差; int 在初;
+        四正赤道日度(y, 原文, 名, 宿, 度);
+        for (j = 0; j < 4; ++j)
+            printf("四正赤道日度\t%d\t%s\t%s\t%.6f\n", y, 名[j], 宿[j], 度[j]);
+        四正加時黃道日度(y, 原文, 名, 宿, 度, &定象);
+        for (j = 0; j < 4; ++j)
+            printf("四正加時黃道日度\t%d\t%s\t%s\t%.6f\n", y, 名[j], 宿[j], 度[j]);
+        四正晨前夜半日度(y, 原文, 名, 日, 分, 夜半);
+        for (j = 0; j < 4; ++j)
+            printf("四正晨前夜半日度\t%d\t%s\t%.6f\t%.4f\t%.6f\n",
+                   y, 名[j], 日[j], 分[j], 夜半[j]);
+        v = 月離赤道正交宿度(y, 原文, &s, &宿度, &正, &在初, &距差);
+        printf("月離赤道正交宿度\t%d\t%.6f\t%s\t%.6f\t%s\t%s\t%.6f\n",
+               y, v, s, 宿度, 正, 在初 ? "初限" : "末限", 距差);
+    }
+    for (i = 0; i < 100; ++i) 行率[i] = 1.0 + i * 0.0001;
+    {
+        static const int n表[3] = {90, 30, 10};
+        static const double d表[3] = {91.5, 30.4, 10.1};
+        for (i = 0; i < 3; ++i) {
+            int m = 逐日夜半黃道日度(77.75, n表[i], d表[i], 行率, 出);
+            printf("逐日夜半黃道日度\t%d\t%.4f\t%d\t%.8f\t%.8f\n",
+                   n表[i], d表[i], m, 出[0], 出[m - 1]);
+        }
+    }
+    {
+        static const int n表[3] = {15, 7, 27};
+        static const double d表[3] = {190.0, 92.0, 355.0};
+        static const double q表[3] = {0.0, 5.0, 13.0};
+        for (i = 0; i < 3; ++i) {
+            int m = 逐日晨昏白道宿次(100.0, n表[i], d表[i], q表[i], 出);
+            printf("逐日晨昏白道宿次\t%d\t%.4f\t%.1f\t%d\t%.8f\t%.8f\n",
+                   n表[i], d表[i], q表[i], m, 出[0], 出[m - 1]);
+        }
+    }
+    {
+        static const double a表[3] = {0.0, 100.0, 350.0};
+        static const double b表[3] = {30.0, 50.0, 10.0};
+        for (i = 0; i < 3; ++i)
+            printf("每日午中黃道積度\t%.2f\t%.2f\t%.8f\n",
+                   a表[i], b表[i], 每日午中黃道積度(a表[i], b表[i]));
+    }
+    for (i = 0; i < 十二次數; ++i) {
+        double 积 = 黃道積度於(黃道十二次[i].宿, 黃道十二次[i].度);
+        char 辰刻[64];
+        printf("黃道十二次\t%s\t%.4f\t%s\t%s\t%.6f\n",
+               黃道十二次[i].宿, 黃道十二次[i].度, 黃道十二次[i].次,
+               黃道十二次[i].辰, 积);
+        v = 入十二次時刻(积, 积 - 0.6, 1.0154, 辰刻);
+        printf("入十二次時刻\t%s\t%.6f\t%s\n", 黃道十二次[i].次, v, 辰刻);
+    }
+    {
+        static const double d表[6] = {0.0, 5.0, 13.0, 20.0, 27.0, 27.5};
+        for (i = 0; i < 6; ++i)
+            printf("轉定度於\t%.1f\t%.4f\n", d表[i], 轉定度於(d表[i]));
+    }
+    {
+        static const double f表[3] = {5000.0, 2000.0, 9000.0};
+        static const double r表[3] = {13.0, 0.0, 27.0};
+        static const double j表[3] = {100.0, 50.0, 300.0};
+        for (i = 0; i < 3; ++i) {
+            printf("夜半月度\t%.1f\t%.1f\t%.2f\t%.8f\n",
+                   f表[i], r表[i], j表[i], 夜半月度(f表[i], r表[i], j表[i]));
+            printf("晨昏月度\t%.1f\t%.1f\t%.2f\t%.8f\n",
+                   f表[i], r表[i], j表[i], 晨昏月度(f表[i], r表[i], j表[i]));
+        }
+    }
+    {
+        static const double 交表[4] = {120.0, 0.0, 300.0, 50.0};
+        static const double 月表[4] = {200.0, 45.0, 100.0, 200.0};
+        static const double 限表[4] = {98.0, 98.0, 110.0, 86.0};
+        for (i = 0; i < 4; ++i) {
+            const char *名; double 定差, 限;
+            v = 定朔弦望加時白道月度(交表[i], 月表[i], 限表[i], &定差, &名, &限);
+            printf("定朔弦望加時白道月度\t%.1f\t%.1f\t%.1f\t%.8f\t%.8f\t%s\t%.6f\n",
+                   交表[i], 月表[i], 限表[i], v, 定差, 名, 限);
+        }
+    }
+    {
+        static const double 率表[3] = {0.23, 1.275, 0.06};
+        static const double 分表[3] = {5000.0, 2000.0, 9000.0};
+        static const double 星表[3] = {100.0, 50.0, 300.0};
+        for (i = 0; i < 3; ++i)
+            printf("諸段初日夜半定星\t%.4f\t%.1f\t%.2f\t%.8f\t%.8f\n",
+                   率表[i], 分表[i], 星表[i],
+                   諸段初日夜半定星(率表[i], 分表[i], 星表[i], 0),
+                   諸段初日夜半定星(率表[i], 分表[i], 星表[i], 1));
+    }
+    {
+        小計位 sm[4];
+        赤道宿度_小計校(sm);
+        for (i = 0; i < 4; ++i)
+            printf("赤道宿度小計校\t%s\t%.4f\t%.4f\t%+.4f\n",
+                   sm[i].方, sm[i].載, sm[i].算, sm[i].差);
+    }
+    {
+        static const double 积表[4] = {0.0, 100.0, 315.1075, 364.0};
+        for (i = 0; i < 4; ++i) {
+            double d; const char *s;
+            s = 命宿於(积表[i], 赤道宿度, 宿數, "虚", 6.0, &d);
+            printf("命宿赤道\t%.4f\t%s\t%.6f\n", 积表[i], s, d);
+            s = 命宿於(积表[i], 黃道宿度, 宿數, NULL, 0.0, &d);
+            printf("命宿黃道\t%.4f\t%s\t%.6f\n", 积表[i], s, d);
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     const char *W = "══════════════════════════════════════════════════════════════════";
     朔位 朔[13]; int i; char g1[32], g2[32], t1[32], t2[32];
     if (argc > 1 && strcmp(argv[1], "--对拍") == 0) { 对拍(); return 0; }
+    if (argc > 1 && strcmp(argv[1], "--補拍") == 0) { 補拍(); return 0; }
     puts(W); puts(" 授時歷 · 歷經（C 版）　依《元史·曆志》原文直译"); puts(W);
     自洽(); 靶(); 冬至靶();
     printf("\n   ── 自洽校验 %d/%d ──\n", 过, 总);

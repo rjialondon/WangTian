@@ -165,3 +165,41 @@ typedef struct { const char *氣; int 序; const char *候; int 日; double 分;
 int    逐候(int 年, 勘 k, 候位 *出);   /* 出须容 72 */
 
 #endif
+
+/* ════ 十 · 〔0919 補〕歷經八十六术之餘 ════ */
+/* 沒滅二率與周應（元史:23351-23353, 23449。本版原漏） */
+extern const double 沒限, 氣盈, 朔虚, 半象;
+extern const long   周應;
+
+int    沒日(double 氣日, double 氣分, double *出);      /* 有沒返 1，否則 0 */
+int    滅日(double 經朔日, double 朔分, double *出);
+const char *命宿於(double 积, const 宿位 *表, int n,
+                   const char *起宿, double 起度, double *度出);
+long   周天分於(int 年, 勘 k);
+double 冬至赤道日度(int 年, 勘 k, const char **宿, double *宿度);
+int    四正赤道日度(int 年, 勘 k, const char *名[4], const char *宿[4], double 度[4]);
+int    四正赤道宿度(int 年, 勘 k, const char *名[4], const char *宿[4], double 度[4]);
+double 冬至加時黃道日度(int 年, 勘 k, const char **宿);
+double 黃赤道差(int 年, 勘 k);
+double 四正定象度(int 年, 勘 k);
+double 黃道積度於(const char *宿, double 度);
+int    四正加時黃道日度(int 年, 勘 k, const char *名[4], const char *宿[4],
+                        double 度[4], double *定象);
+int    四正晨前夜半日度(int 年, 勘 k, const char *名[4], double 日[4],
+                        double 分[4], double 夜半[4]);
+int    逐日夜半黃道日度(double 起夜半度, int 相距日, double 相距度,
+                        const double *行度率, double *出);
+double 每日午中黃道積度(double 二至加時黃道日度, double 午中黃道日度);
+double 入十二次時刻(double 入次積度, double 晨前夜半日度, double 日行定度, char *辰刻);
+double 月離赤道正交宿度(int 年, 勘 k, const char **宿, double *宿度,
+                        const char **正, int *在初, double *距差);
+double 定朔弦望加時白道月度(double 月離赤道正交積度, double 加時赤道月度,
+                            double 定限度, double *定差, const char **名, double *限);
+double 轉定度於(double 入轉日);
+double 夜半月度(double 日下分, double 入轉日, double 加時定積度);
+double 晨昏月度(double 晨昏分, double 夜半入轉日, double 夜半定積度);
+int    逐日晨昏白道宿次(double 起晨昏度, int 相距日, double 相距度,
+                        double 起入轉日, double *出);
+double 諸段初日夜半定星(double 初行率, double 加時分, double 加時定星, int 退);
+typedef struct { const char *方; double 載, 算, 差; } 小計位;
+int    赤道宿度_小計校(小計位 出[4]);

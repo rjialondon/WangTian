@@ -24,3 +24,11 @@ extern const 星率位 五星[5];
 const 星率位 *率(const char *星);
 extern const double 歷度, 歷中, 歷策, 火盈初限, 火縮初限;
 #endif
+
+/* ── 赤道宿度（元史:23469-23486）── */
+#define 十二次數 12
+extern const 宿位 赤道宿度[宿數];
+typedef struct { const char *方; double 載; } 方小計;
+extern const 方小計 赤道四方小計[4];
+typedef struct { const char *宿; double 度; const char *次, *辰; } 次位;
+extern const 次位 黃道十二次[十二次數];
