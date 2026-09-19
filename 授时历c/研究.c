@@ -27,6 +27,17 @@ static double ΔT(double y) {
 }
 static const char *W = "══════════════════════════════════════════════════════════════════════";
 
+/* 〔0919 rust 版对拍校出·存拙〕原用 strtok 分列。strtok 吞连续分隔符，
+ *   遇空列（太建十年之「史書實測」列本空）即整体左移：纪年遂丢，样本数虚增一。
+ *   自造分列，空列照留。 */
+static void 分列(char *行, char **列, int n) {
+    int i; char *p = 行;
+    for (i = 0; i < n; ++i) 列[i] = NULL;
+    while (*p) { if (*p == '\n' || *p == '\r') { *p = '\0'; break; } ++p; }
+    p = 行; 列[0] = p; i = 1;
+    while (*p && i < n) { if (*p == '\t') { *p = '\0'; 列[i++] = p + 1; } ++p; }
+}
+
 /* ── 一 · 消長率 —— 以历代实测冬至为靶 ── */
 static double 推冬至(int 年, int 每) {
     long n = 距算(年), v = 每 ? n / 每 : 0;
@@ -44,11 +55,10 @@ static void 消長率(void) {
     puts("\n   〔靶：元史曆議题行所载史書實測，独立于任何歷法，故可评判参数优劣〕");
     if (!f) { puts("   〔靶 tsv 未见，跳〕"); return; }
     while (fgets(行, sizeof 行, f) && n样 < 64) {
-        char *a, *b, *c, *d;
+        char *a, *d, *列[6];
         if (行[0] == '#' || 行[0] == '\n') continue;
-        a = strtok(行, "\t"); b = strtok(NULL, "\t"); c = strtok(NULL, "\t");
-        d = strtok(NULL, "\t\n");
-        (void)b; (void)c;
+        分列(行, 列, 6);
+        a = 列[0]; d = 列[3];
         if (!a || !d || !*d) continue;
         年表[n样] = atoi(a); strncpy(实表[n样], d, 15); 实表[n样][15] = 0; ++n样;
     }

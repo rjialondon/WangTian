@@ -263,9 +263,11 @@ static void 冬至靶() {
     while (std::getline(f, 行)) {
         if (行.empty() || 行[0] == '#') continue;
         std::istringstream ss(行);
-        std::string 年s, 载支, 载刻s, 纪;
+        std::string 年s, 载支, 载刻s, 实, 纪;
         std::getline(ss, 年s, '\t'); std::getline(ss, 载支, '\t');
-        std::getline(ss, 载刻s, '\t'); std::getline(ss, 纪, '\t');
+        std::getline(ss, 载刻s, '\t'); std::getline(ss, 实, '\t');
+        std::getline(ss, 纪, '\t');   // 〔0919 rust 版对拍校出·存拙〕原少读一列，
+        (void)实;                       //   以第四列「史書實測干支」充纪年打印。
         int 年 = std::stoi(年s); 分数 载刻 = std::stod(载刻s);
         int 日; 分数 分; 天正冬至(年, 日, 分);
         std::string 推支 = 干支(日); 分数 推刻 = 分 / 100.0;

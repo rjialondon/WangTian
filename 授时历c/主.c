@@ -104,6 +104,17 @@ static void 自洽(void) {
     }
 }
 
+/* 〔0919 rust 版对拍校出·存拙〕原用 strtok 分列。strtok 吞连续分隔符，
+ *   遇空列（太建十年之「史書實測」列本空）即整体左移：纪年遂丢，样本数虚增一。
+ *   自造分列，空列照留。 */
+static void 分列(char *行, char **列, int n) {
+    int i; char *p = 行;
+    for (i = 0; i < n; ++i) 列[i] = NULL;
+    while (*p) { if (*p == '\n' || *p == '\r') { *p = '\0'; break; } ++p; }
+    p = 行; 列[0] = p; i = 1;
+    while (*p && i < n) { if (*p == '\t') { *p = '\0'; 列[i++] = p + 1; } ++p; }
+}
+
 /* 元史曆議「冬至四十八事」—— 读同一份靶 */
 static void 冬至靶(void) {
     FILE *f = fopen("冬至四十八事·靶.tsv", "r");
@@ -112,13 +123,13 @@ static void 冬至靶(void) {
     puts("\n══ 元史曆議「冬至四十八事」· C 推 vs 元史所載授時歷 ══");
     printf("   %-15s%8s%7s │%10s%12s%9s\n", "纪年", "公元", "距算", "載", "本码推", "刻差");
     while (fgets(行, sizeof 行, f)) {
-        char *p1, *载支, *载刻s, *实, *纪; int 年, 日, i2; double 载刻, 分, 推刻, dd, a, b;
+        char *载支, *载刻s, *实, *纪, *列[6]; int 年, 日, i2;
+        double 载刻, 分, 推刻, dd, a, b;
         char 推支[32], g2[32];
         if (行[0] == '#' || 行[0] == '\n') continue;
-        p1 = strtok(行, "\t"); if (!p1) continue; 年 = atoi(p1);
-        载支 = strtok(NULL, "\t"); 载刻s = strtok(NULL, "\t");
-        实 = strtok(NULL, "\t"); 纪 = strtok(NULL, "\t\n");
-        if (!载支 || !载刻s) continue;
+        分列(行, 列, 6);
+        if (!列[0] || !列[1] || !列[2]) continue;
+        年 = atoi(列[0]); 载支 = 列[1]; 载刻s = 列[2]; 实 = 列[3]; 纪 = 列[4];
         (void)实;
         载刻 = atof(载刻s);
         天正冬至(年, 原文, &日, &分);

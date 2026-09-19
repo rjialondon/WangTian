@@ -1,0 +1,11 @@
+# 四版对拍回执 · 0919
+# py／cpp／c／rust 各自 --对拍 输出 sort 后 md5
+#   —— 四版皆自元史原文各自落码，不互抄实现
+
+py     8f7175df158a4153bb7dac2ecac1a4e4
+cpp    8f7175df158a4153bb7dac2ecac1a4e4
+c      8f7175df158a4153bb7dac2ecac1a4e4
+rust   8f7175df158a4153bb7dac2ecac1a4e4
+
+行数 471
+结论 四版逐行相同
