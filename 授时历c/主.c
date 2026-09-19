@@ -500,6 +500,27 @@ static void 補拍(void) {
         }
     }
     {
+        static const double L表[4] = {0.0, 100.0, 200.0, 300.0};
+        交積位 jq[28]; 白道位 bd[28]; const char *宿; double 度, 赤; int i3;
+        日月位 rm[8]; int i4;
+        定朔弦望加時日月度(1281, 原文, 6, rm);
+        for (i4 = 0; i4 < 6; ++i4)
+            printf("定朔加時日月度\t%d\t%.6f\t%s\t%.6f\t%s\t%.6f\n",
+                   rm[i4].序, rm[i4].定積, rm[i4].日宿, rm[i4].日度,
+                   rm[i4].月宿, rm[i4].月度);
+        for (i3 = 0; i3 < 4; ++i3) {
+            赤 = 定朔弦望加時赤道月度(L表[i3], 1281, 原文, &宿, &度);
+            printf("定朔弦望赤道月度\t%.1f\t%.8f\t%s\t%.6f\n", L表[i3], 赤, 宿, 度);
+        }
+        正交後赤道宿積度(1281, 原文, jq);
+        for (i3 = 0; i3 < 28; ++i3)
+            printf("正交後赤道宿積度\t%s\t%.6f\t%s\t%+.6f\n",
+                   jq[i3].宿, jq[i3].積, jq[i3].交名, jq[i3].限);
+        每交白道積度及宿次(1281, 原文, bd);
+        for (i3 = 0; i3 < 28; ++i3)
+            printf("每交白道\t%s\t%.6f\t%.6f\n", bd[i3].宿, bd[i3].定積, bd[i3].宿度);
+    }
+    {
         static const double 积表[4] = {0.0, 100.0, 315.1075, 364.0};
         for (i = 0; i < 4; ++i) {
             double d; const char *s;

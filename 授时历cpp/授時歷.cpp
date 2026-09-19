@@ -451,6 +451,22 @@ static void 補拍() {
         for (auto& r : 置閏(y, 14))
             std::printf("置閏\t%d\t%d\t%d\t%.4f\t%d\n",
                         y, r.月, r.無中氣 ? 1 : 0, r.定朔, r.含中氣);
+    for (auto& t : 定朔弦望加時日月度(1281, 6))
+        std::printf("定朔加時日月度\t%d\t%.6f\t%s\t%.6f\t%s\t%.6f\n",
+                    std::get<0>(t), std::get<1>(t), std::get<2>(t).c_str(),
+                    std::get<3>(t), std::get<4>(t).c_str(), std::get<5>(t));
+    for (分数 L : {0.0, 100.0, 200.0, 300.0}) {
+        std::string 宿; 分数 度;
+        分数 赤 = 定朔弦望加時赤道月度(L, 1281, 宿, 度);
+        std::printf("定朔弦望赤道月度\t%.1f\t%.8f\t%s\t%.6f\n", L, 赤, 宿.c_str(), 度);
+    }
+    for (auto& t : 正交後赤道宿積度(1281))
+        std::printf("正交後赤道宿積度\t%s\t%.6f\t%s\t%+.6f\n",
+                    std::get<0>(t).c_str(), std::get<1>(t),
+                    std::get<2>(t).c_str(), std::get<3>(t));
+    for (auto& t : 每交白道積度及宿次(1281))
+        std::printf("每交白道\t%s\t%.6f\t%.6f\n",
+                    std::get<0>(t).c_str(), std::get<1>(t), std::get<2>(t));
     for (分数 积 : {0.0, 100.0, 315.1075, 364.0}) {
         auto r = 命宿於(积, 赤道宿度(), "虚", 6.0);
         std::printf("命宿赤道\t%.4f\t%s\t%.6f\n", 积, r.first.c_str(), r.second);

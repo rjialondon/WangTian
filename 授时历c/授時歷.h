@@ -218,3 +218,14 @@ double 每日午中黃道日度(double 晨前夜半黃道日度, double 行定�
 void 定朔弦望夜半晨昏入轉(double 經朔入轉, double 加減差, double 日下分,
                           double 晨分, double 昏分,
                           double *加時, double *夜半, double *晨轉, double *昏轉);
+
+typedef struct { const char *宿; double 積, 限; const char *交名; } 交積位;
+typedef struct { const char *宿; double 定積, 宿度; } 白道位;
+double 定朔弦望加時赤道月度(double 黃道月行定積度, int 年, 勘 k,
+                            const char **宿, double *宿度);
+int    正交後赤道宿積度(int 年, 勘 k, 交積位 出[28]);
+int    每交白道積度及宿次(int 年, 勘 k, 白道位 出[28]);
+
+typedef struct { int 序; double 定積; const char *日宿; double 日度;
+                 const char *月宿; double 月度; } 日月位;
+int 定朔弦望加時日月度(int 年, 勘 k, int n, 日月位 *出);
