@@ -118,6 +118,10 @@ def 查(路, 前):
 #   `constexpr 分数 轉終分 = 275546, 轉中 = 137773;` 一行两声明 —— 旧式皆读不得。
 #   **第四次栽在「取数器比所取之物浅」上**，仍为「各版验得之数须同」一闸所擒。
 声明式 = re.compile(r"^\s*(?:static\s+)?(?:constexpr|const)\s+([^;]+);", re.M)
+# 〔宏定义·0920 第六次〕c 之 `#define 辰法   10000` —— 非声明，旧式读不得。
+#   六形之历：算式 · py 元组 · py 符号式 · 多词类型与多声明 · 整数後缀 L · 宏定义。
+#   **六次皆非白话有误，而是验白话之器读不到；六次皆曾「验出零处而报绿」。**
+宏式 = re.compile(r"^\s*#\s*define\s+([^\s(]+)\s+([^/\n]+)", re.M)
 def 诸率C(版):
     """cpp／c 之率。**取等号前最末一词为名** —— 如此则
     `long long 歲實 = …`（类型二词）与 `分数 轉終分 = …, 轉中 = …`（一行二声明）皆得。"""
@@ -125,13 +129,22 @@ def 诸率C(版):
     for f in 源[版]:
         q = os.path.join(根, f"授时历{版}", f)
         if not os.path.exists(q): continue
-        for 串 in 声明式.findall(open(q, encoding="utf-8").read()):
+        _t = open(q, encoding="utf-8").read()
+        for 名, 值 in 宏式.findall(_t):
+            值 = re.sub(r"(?<=[0-9.])[uUlLfF]+\b", "", 值.strip().replace("_", ""))
+            if not 算式.match(值): continue
+            try: d.setdefault(名, float(eval(值, {"__builtins__": {}}, {})))
+            except Exception: pass
+        for 串 in 声明式.findall(_t):
             for 片 in 串.split(","):
                 if "=" not in 片: continue
                 左, 值 = 片.split("=", 1)
                 词 = 左.replace("*", " ").replace("&", " ").split("[")[0].split()
                 if not 词: continue
-                名 = 词[-1]; 值 = 值.strip().replace("_", "")
+                # 〔整数後缀·0920 第五次〕c 作 `const long 歲實 = 3652425L;` ——
+                #   末之 L 令求值失败。凡 L／U／F 之後缀皆去之。
+                名 = 词[-1]
+                值 = re.sub(r"(?<=[0-9.])[uUlLfF]+\b", "", 值.strip().replace("_", ""))
                 if not 算式.match(值): continue
                 try: d.setdefault(名, float(eval(值, {"__builtins__": {}}, {})))
                 except Exception: pass
