@@ -1,0 +1,176 @@
+# -*- coding: utf-8 -*-
+"""内查 —— 纸与码、纸与纸、纸与实跑，齐否。
+
+〔缘起·0920 人令〕三轮内修，所得之病同一个形：**都不是算错，是「甲改了、乙没跟」**。
+  一轮 码改距算而册未跟 · 二轮 立新靶而说明纸未跟 · 三轮 改 tsv 之注而器生之纸未跟。
+  **此类病对拍照不出** —— 对拍只比四版之间齐不齐，不比纸与码齐不齐。
+  故立此器：凡机器能判者，逐条自查；判不了者**不写进来冒充检查**。
+
+〔只做机器能判者〕本器不判文义、不判读法、不判该不该勘。
+  它只问四件：器生之纸与其源齐否 · 同物之件真同物否 · 纸中所引之件在否 ·
+  纸上所载之数与实跑之数合否。
+
+〔用法〕python3 内查.py　　　　　（列诸条之合否，末行总判）
+       python3 内查.py --详　（并列不合之详）
+退出码 0 谓全合。
+"""
+import os, sys, io, re, json, hashlib, contextlib, subprocess, importlib.util as u
+
+详 = "--详" in sys.argv
+此 = os.path.dirname(os.path.abspath(__file__))
+
+def 寻根():
+    """本件可居本支之根，亦可居主枝之 观星台/望天 下 —— 逐级上寻其所须。"""
+    d = 此
+    for _ in range(6):
+        if os.path.exists(os.path.join(d, "歷經原文.tsv")): return d
+        d = os.path.dirname(d)
+    return 此
+根 = 寻根()
+P = lambda *a: os.path.join(根, *a)
+md5 = lambda b: hashlib.md5(b if isinstance(b, bytes) else b.encode()).hexdigest()
+读 = lambda p: open(p, encoding="utf-8").read()
+
+出 = []          # (合否, 条, 详)
+def 记(ok, 条, 详文=""): 出.append((ok, 条, 详文))
+
+def 跑(脚, *参):
+    """跑一件，返其 stdout（stderr 另返）"""
+    r = subprocess.run([sys.executable, P(脚), *参], capture_output=True, cwd=根)
+    return r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+
+# ═══ 一 · 器生之纸与其源齐否 ═══════════════════════════════════
+# 〔0920 三轮所栽〕改 歷經·术码对照.tsv 之注而四版对照纸未重生，tsv 言新而纸言旧。
+for v in ("py", "cpp", "c", "rust"):
+    仓 = P(f"授时历{v}", "歷經原文·对照.md")
+    if not os.path.exists(仓): 记(False, f"器生·{v} 对照纸", "仓中无此纸"); continue
+    生, err = 跑("歷經·对照纸·生.py", v)
+    if not 生.strip(): 记(False, f"器生·{v} 对照纸", f"生纸之器无输出：{err.strip()[:80]}"); continue
+    a, b = md5(生), md5(读(仓))
+    记(a == b, f"器生·{v} 对照纸与源齐",
+       f"生 {a[:8]} / 仓 {b[:8]} —— 须 `python3 歷經·对照纸·生.py {v} > 授时历{v}/歷經原文·对照.md`")
+
+# ═══ 二 · 号称同物之件，真同物否 ═════════════════════════════
+同物 = [("自解之词·册.md",
+         ["自解之词·册.md"] + [f"授时历{v}/自解之词·册.md" for v in ("py","cpp","c","rust")])]
+for 名, ps in 同物:
+    有 = [p for p in ps if os.path.exists(P(p))]
+    ms = {md5(读(P(p))) for p in 有}
+    记(len(ms) == 1 and len(有) == len(ps), f"同物·{名}（{len(有)}/{len(ps)} 处）",
+       f"得 {len(ms)} 个不同之值" if len(ms) != 1 else "")
+
+# ═══ 三 · 纸中所引之件，在否 ═══════════════════════════════════
+有件 = set()
+for dp, _, fs in os.walk(根):
+    if os.sep + ".git" in dp: continue
+    for f in fs: 有件.add(os.path.relpath(os.path.join(dp, f), 根))
+基名 = {os.path.basename(x) for x in 有件}
+引 = re.compile(r'`([^`\s]+\.(?:py|md|tsv|txt|c|h|rs|hpp|cpp))`')
+# 〔免·须书其由〕长红之验等于无验，故凡已判明非病者，具名免之，并书其由。
+#   免一条即是一条判断，故必留名 —— 不得以「忽略」了之。
+免 = {
+  "數表.h/.c": "係一处简写（谓 數表.h 与 數表.c 二件），非一件之名。",
+  "观星台/中医祖胚/五行·道机解.md": "在主枝而本支不携 —— 本支只携授時歷所须之锚，非携全观。"
+    "（件中已就地标明。）",
+  "观星台/望天/十二星次.md": "主枝之路；本支中该件居根。二处皆有其身，非缺。",
+  "观星台/十二星次.md": "迁位之前之旧路，係来时路之记，非现役之引。",
+}
+缺 = []
+for p in sorted(有件):
+    if p.startswith("藏经阁" + os.sep) or not p.endswith((".md", ".py", ".txt")): continue
+    try: t = 读(P(p))
+    except Exception: continue
+    for m in 引.finditer(t):
+        r = m.group(1)
+        if r in 有件 or os.path.basename(r) in 基名: continue
+        if r.startswith("藏经阁") or r in 免: continue
+        缺.append(f"{p} → {r}")
+记(not 缺, f"引件皆在（扫 {len(有件)} 件 · 具名免 {len(免)} 条）", "；".join(缺[:6]))
+if 免 and 详:
+    for k, v in 免.items(): print(f"       〔免〕{k} —— {v}")
+
+# ═══ 四 · 纸上所载之数，与实跑合否 ═══════════════════════════
+载 = {}
+回执 = P("四版对拍回执·0920.txt")
+if os.path.exists(回执):
+    t = 读(回执)
+    for k, pat in (("主对拍", r'主対拍[^\n]*?\n(?:\s+\w+\s+([0-9a-f]{32})\s*\n)'),
+                   ("補拍",  r'補拍[^\n]*?\n(?:\s+\w+\s+([0-9a-f]{32})\s*\n)')):
+        m = re.search(pat, t)
+        if m: 载[k] = m.group(1)
+    for k in ("主对拍", "補拍"):
+        if k not in 载:
+            ms = re.findall(r'\b([0-9a-f]{32})\b', t)
+            if ms: 载.setdefault("主对拍", ms[0]); 载.setdefault("補拍", ms[4] if len(ms) > 4 else ms[-1])
+
+# 主对拍（py 侧之器）
+gen = P("授时历cpp", "对拍·取py.py")
+if os.path.exists(gen):
+    o, e = 跑(os.path.relpath(gen, 根))
+    if o.strip():
+        实 = md5("\n".join(sorted(o.splitlines())) + "\n")
+        实2 = md5(subprocess.run(["sort"], input=o.encode(), capture_output=True).stdout)
+        记(实2 == 载.get("主对拍"), "实跑·主对拍 md5 合纸所载",
+           f"实 {实2[:12]} / 纸 {str(载.get('主对拍'))[:12]}")
+# 補拍
+if os.path.exists(P("補拍·取py.py")):
+    o, e = 跑("補拍·取py.py")
+    if o.strip():
+        记(md5(o) == 载.get("補拍"), "实跑·補拍 md5 合纸所载",
+           f"实 {md5(o)[:12]} / 纸 {str(载.get('補拍'))[:12]}")
+
+# 歷經九十三术
+o, e = 跑("歷經原文·取.py")
+m = re.search(r'共 (\d+) 术\t有损字者 (\d+) 术', e)
+if m: 记(m.group(1) == "93" and m.group(2) == "0", f"实跑·歷經 {m.group(1)} 术·损字 {m.group(2)}")
+else: 记(False, "实跑·歷經原文·取", (e.strip() or "无输出")[:80])
+
+# 本紀朔：正文·考證·夾注·净靶
+o, e = 跑("本紀朔·取.py")
+m = re.search(r'本紀正文 (\d+) 条 · 卷末考證 (\d+) 条 · 正文中夾注 (\d+) 条', e)
+if m:
+    记(m.group(3) == "0", f"实跑·本紀朔 正文{m.group(1)}·考證{m.group(2)}·夾注{m.group(3)}",
+       "夾注非零 —— 若真有，须查；0919 之「第四层」係幻影，见 本紀朔·夾注.tsv")
+else: 记(False, "实跑·本紀朔·取", (e.strip() or "无输出")[:80])
+o, e = 跑("本紀朔·取.py", "--净")
+m = re.search(r'余 (\d+) 条', o)
+if m:
+    仓净 = P("本紀朔·净靶.tsv")
+    n仓 = sum(1 for l in 读(仓净).splitlines() if l and l[0].isdigit()) if os.path.exists(仓净) else -1
+    记(int(m.group(1)) == n仓, f"净靶 实跑{m.group(1)} 合仓中{n仓}")
+
+# ═══ 五 · 已撤之说，有无脱离存拙之标而复现 ═════════════════════
+# 〔判法·启发式〕已撤之语本当只见于存拙之记；若其近旁（前後四百字）无撤／存拙／旧／已过
+#   之标，即疑其复现为现役之说。**此条係疑，非断** —— 报之待人过目。
+撤语 = {"两侧判然分开": "0920 撤（反证侧 1/56 係年名错位之空数）",
+        "進朔之法，四版皆未落": "0920 撤（進朔施之反坏，元史已废）",
+        "正文中嵌着": "0920 撤（第四层係幻影）"}
+标 = re.compile(r'撤|存拙|旧|已过|前说|初版|初稿|曾')
+疑 = []
+for p in sorted(有件):
+    if p.startswith("藏经阁" + os.sep) or not p.endswith((".md", ".py", ".txt", ".tsv")): continue
+    try: t = 读(P(p))
+    except Exception: continue
+    for k, why in 撤语.items():
+        for m in re.finditer(re.escape(k), t):
+            近 = t[max(0, m.start()-400): m.end()+400]
+            if not 标.search(近): 疑.append(f"{p}：「{k}」（{why}）")
+记(not 疑, "已撤之说无脱标复现（疑，非断）", "；".join(疑[:6]))
+
+# ═══ 报 ═══════════════════════════════════════════════════════
+W = "═" * 74
+print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
+print(f"  根：{根}\n")
+坏 = 0
+for ok, 条, d in 出:
+    print(f"  {'✅' if ok else '❗'} {条}")
+    if not ok:
+        坏 += 1
+        if d and (详 or True): print(f"       {d}")
+print(f"\n  ── {len(出)-坏}／{len(出)} 合 ──")
+if 坏:
+    print("""
+  〔此器之限〕它只判机器能判者 —— 器生之纸与源齐否 · 同物之件真同物否 ·
+    引件在否 · 纸上之数与实跑合否 · 已撤之说有无脱标（此条係疑非断）。
+    **它判不了文义、读法、该不该勘。** 那些仍须人查。""")
+sys.exit(1 if 坏 else 0)
