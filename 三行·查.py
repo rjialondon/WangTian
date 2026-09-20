@@ -113,6 +113,30 @@ def 查(路, 前):
 #   故 py 另取元组之形；并立下方「各版引数之数须同」一闸，专防此类静默之洞。
 元组式 = re.compile(r"^([\u4e00-\u9fff_, ]+?)\s*=\s*([0-9][0-9_.,\s]*?)\s*(?:#|$)", re.M)
 
+# 〔cpp／c 之多词类型与一行多声明·0920 第四次〕
+#   `constexpr long long 歲實 = 3652425;` 之类型有二词，
+#   `constexpr 分数 轉終分 = 275546, 轉中 = 137773;` 一行两声明 —— 旧式皆读不得。
+#   **第四次栽在「取数器比所取之物浅」上**，仍为「各版验得之数须同」一闸所擒。
+声明式 = re.compile(r"^\s*(?:static\s+)?(?:constexpr|const)\s+([^;]+);", re.M)
+def 诸率C(版):
+    """cpp／c 之率。**取等号前最末一词为名** —— 如此则
+    `long long 歲實 = …`（类型二词）与 `分数 轉終分 = …, 轉中 = …`（一行二声明）皆得。"""
+    d = {}
+    for f in 源[版]:
+        q = os.path.join(根, f"授时历{版}", f)
+        if not os.path.exists(q): continue
+        for 串 in 声明式.findall(open(q, encoding="utf-8").read()):
+            for 片 in 串.split(","):
+                if "=" not in 片: continue
+                左, 值 = 片.split("=", 1)
+                词 = 左.replace("*", " ").replace("&", " ").split("[")[0].split()
+                if not 词: continue
+                名 = 词[-1]; 值 = 值.strip().replace("_", "")
+                if not 算式.match(值): continue
+                try: d.setdefault(名, float(eval(值, {"__builtins__": {}}, {})))
+                except Exception: pass
+    return d
+
 def 诸率(版):
     d = {}
     for f in 源[版]:
@@ -131,6 +155,8 @@ def 诸率(版):
             if not 算式.match(值): continue
             try: d.setdefault(名, float(eval(值, {"__builtins__": {}}, {})))
             except Exception: pass
+    if 版 in ("cpp", "c"):
+        for k, v in 诸率C(版).items(): d.setdefault(k, v)
     # 符号式（如 py 之 `限分 = 日周 / 限數`）：以已知之率逐轮代入，直至无新解
     符式 = {"py":   re.compile(r"^([\u4e00-\u9fff_][\u4e00-\u9fff_0-9]*)\s*=\s*([^#\n=]+?)\s*(?:#|$)", re.M),
             "rust": re.compile(r"^pub const ([^\s:]+):[^=]+=\s*([^;]+);", re.M),
