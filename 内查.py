@@ -301,6 +301,19 @@ _m = re.search(r"覆盖 \*\*(\d+)／(\d+) 术\*\*", _o)
    f"式之覆盖（{_m.group(1) if _m else '?'}／{_m.group(2) if _m else '?'} 术）",
    f"尚有术无式 —— 见 `python3 式·验.py`")
 
+# ═══ 廿六 · 术之為子之数合回执否 ═══════════════════════════════
+# 〔此条所验者〕九十三术之中几术兼为零件。**此数由本码之调用自数** ——
+#   码之相唤一变而回执未跟，则〇之二之纸上所列之中层已旧。
+#   〔此层係读法之产物非原文之明言，故只核其数未悄然变，不判其是非。〕
+_r = subprocess.run([sys.executable, P("术之為子·数.py")], capture_output=True, cwd=根)
+_o = _r.stdout.decode("utf-8", "replace")
+_m = re.search(r"兼为零件者 (\d+) 术", _o)
+_z = re.search(r"兼为零件者 (\d+) 术", 读(P("术之為子回执.txt")))
+记(bool(_m) and bool(_z) and _m.group(1) == _z.group(1),
+   f"术之為子合回执（{_m.group(1) if _m else '?'} 术）",
+   f"今 {_m.group(1) if _m else '?'} ／ 回执 {_z.group(1) if _z else '?'}"
+   f" —— 须 `python3 术之為子·数.py > 术之為子回执.txt`")
+
 # ═══ 报 ═══════════════════════════════════════════════════════
 W = "═" * 74
 print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
