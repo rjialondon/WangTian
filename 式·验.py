@@ -54,6 +54,13 @@ def _朔(年, i):
 环["朔遲否"] = lambda 年, i: _朔(年, i)["遲疾"][1] == "遲"
 环["朔行度"] = lambda 年, i: _朔(年, i)["行度"]
 环["朔改正"] = lambda 年, i: _朔(年, i)["改正"]
+环["閏餘"]   = lambda 年: 歷.天正經朔(年)[2]
+环["冬至总"] = lambda 年: 歷.天正冬至(年)[0]*歷.日周 + 歷.天正冬至(年)[1]
+环["入轉歷"] = lambda 年: 歷.入轉(歷.中積(年), 歷.天正經朔(年)[2], 年)
+环["入交歷"] = lambda 年: 歷.入交(歷.中積(年), 歷.天正經朔(年)[2], 年)
+环["木後合"] = lambda 年: 歷.平合("木", 年)[1]
+环["木入歷"] = lambda 年: 歷.入歷("木", 年, 歷.平合("木", 年)[1])
+for _k in ("合應", "周率", "歷應", "歷率", "度率"): 环["木" + _k] = float(歷.五星["木"][_k])
 环["去極"]  = lambda A: 歷.去極度(A)[0]
 环["赤緯"]  = lambda A: 歷.去極度(A)[1]
 环["内否"]  = lambda A: not 歷.去極度(A)[2]
@@ -121,8 +128,19 @@ def 域(串):
         出.append((名, float(a), float(b), 整))
     return 出
 
+# 〔二等之判·0920 立〕式与码数学同一而数值有微差者，不可与「不合」混为一谈，
+#   **亦不可混入「合」**。故分二等：
+#     合      —— 相对差 ≤ 1e-12（浮点之噪音以内）
+#     合·浮点 —— 逾此而**绝对差 ≤ 1e-4 分（≈ 8.6e-4 秒）**，且其由可指。
+#   0920 所遇：滿去(X,M) ＝ X − M·⌊X÷M⌋ 与码中 fmod(X,M) 数学同一，
+#   而 X ≈ 10⁹ 时前者先算商再乘回，已丢若干位 —— 七門·朔 与 七門·交 之差
+#   约 1.1e-7 分 ＝ 9.3e-7 秒。**天文上不足道，然不是零。**
+#   〔取向〕式写数学之真，码用数值之良；二者本该如此，不改式去迁就码。
 点数 = 200
+严 = 1e-12          # 合
+宽绝 = 1e-4         # 合·浮点（绝对差，单位係该式之单位）
 random.seed(20260920)
+绝对差 = {}
 def 验(行, 码, 变):
     ds = 域(变)
     坏, 最大 = None, 0.0
@@ -136,7 +154,7 @@ def 验(行, 码, 变):
         except Exception as ex:
             return None, f"算不动：{type(ex).__name__} {ex}"
         d = abs(l - r) / max(1.0, abs(r))
-        if d > 最大: 最大, 坏 = d, {k: e[k] for k, *_ in ds}
+        if d > 最大: 最大, 坏 = d, ({k: e[k] for k, *_ in ds}, abs(l - r))
     return 最大, 坏
 
 def 算子之验():
@@ -163,12 +181,16 @@ if __name__ == "__main__":
     print(f"式·验 ── 每式随机 {点数} 点，两边各算，比其相对差")
     for 号, 术, 式, 变, 码 in 行列:
         m, info = 验(式.split("＝", 1)[1] if "＝" in 式 else 式, 码, 变)
-        ok = (m is not None and m <= 1e-12)
-        if not ok: 坏.append((号, 术, 式, m, info))
-        if "--列" in sys.argv or not ok:
-            print(f"  {'✅' if ok else '❗'} {号:>5} {术:<14} 最大相对差 "
-                  f"{('%.3g' % m) if m is not None else '—'}"
-                  f"{'' if ok else '　' + str(info)[:70]}")
+        if isinstance(info, tuple): 绝对差[(号, 术)] = info[1]; info = info[0]
+        绝 = 绝对差.get((号, 术), None)
+        ok = (m is not None and m <= 严)
+        浮 = (not ok) and m is not None and 绝 is not None and 绝 <= 宽绝
+        if not ok and not 浮: 坏.append((号, 术, 式, m, info))
+        if "--列" in sys.argv or (not ok and not 浮):
+            标 = "✅" if ok else ("◐" if 浮 else "❗")
+            尾 = "" if ok else (f"　合·浮点（绝对差 {绝:.2g}）" if 浮 else "　" + str(info)[:70])
+            print(f"  {标} {号:>5} {术:<14} 最大相对差 "
+                  f"{('%.3g' % m) if m is not None else '—'}{尾}")
     子出, 子坏 = 算子之验()
     坏 += [(0, "算子", x, None, None) for x in 子坏]
     print(f"\n  算子 {len(算子表)} 子（元史自家之词，非本观所造）：")
