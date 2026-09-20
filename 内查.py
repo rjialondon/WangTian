@@ -233,6 +233,16 @@ _r = subprocess.run([sys.executable, P("诸率·哑者·验.py"), "--核"], capt
 记(_r.returncode == 0, "诸率哑者回执配得上当下之码",
    _r.stdout.decode("utf-8", "replace").strip()[-300:])
 
+# ═══ 廿一 · 数学式与本码逐点合否 ════════════════════════════════
+# 〔此条所验者〕三行制之中〔白〕不可机验，而**〔式〕可验** ——
+#   一条式子能拿去跑。每式于其变量之域内随机取点二百，两边各算，比其相对差。
+#   **式不合码，必是式错或码错，二者必有一错**；器不替人判其谁错。
+_r = subprocess.run([sys.executable, P("式·验.py")], capture_output=True, cwd=根)
+_o = _r.stdout.decode("utf-8", "replace")
+_m = re.search(r"── (\d+)／(\d+) 合", _o)
+记(_r.returncode == 0, f"数学式逐点合本码（{_m.group(1) if _m else '?'}／{_m.group(2) if _m else '?'}）",
+   _o.strip()[-400:])
+
 # ═══ 报 ═══════════════════════════════════════════════════════
 W = "═" * 74
 print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
