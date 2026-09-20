@@ -68,6 +68,91 @@ def 查(路, 前):
             合 += 1
     return 合, 病
 
+# ═══ 白话所引之数，可验 ═══════════════════════════════════════
+# 〔收窄前言〕上文谓「〔白〕不可机验」—— 今须收窄一格：
+#   **白话之文义不可验，白话所引之数可验**。
+#   白话里凡写「某名 ＝ 某数（分／日／度）」者，係直引本码之诸率，
+#   读者（数学家、天体人）第一眼必核此数。故拿它对本码之常数，当场比对。
+#   〔0920 即栽一次〕手写「朔虚 ＝ 0.46941 日」，实係 0.469407，四舍五入进了白话。
+#   数不真则白话虽通亦是伪 —— 此闸专治此病。
+率式 = {"py":   re.compile(r"^(\S+?)\s*=\s*([0-9][0-9_.]*)\s*(?:#|$)", re.M),
+        "rust": re.compile(r"^pub const (\S+?):[^=]+=\s*([0-9][0-9_.]*)", re.M),
+        "cpp":  re.compile(r"constexpr\s+\S+\s+(\S+?)\s*=\s*([0-9][0-9_.]*)"),
+        "c":    re.compile(r"^(?:static )?const\s+\S+\s+(\S+?)\s*=\s*([0-9][0-9_.]*)", re.M)}
+引数 = re.compile(r"([\u4e00-\u9fff]{2,4})\s*[＝=]\s*([0-9][0-9,._]*)\s*(分|日|度)?")
+
+def 诸率(版):
+    d = {}
+    for f in 源[版]:
+        q = os.path.join(根, f"授时历{版}", f)
+        if not os.path.exists(q): continue
+        for 名, 值 in 率式[版].findall(open(q, encoding="utf-8").read()):
+            try: d.setdefault(名, float(值.replace("_", "")))
+            except ValueError: pass
+    return d
+
+def 验数(版, 条):
+    率 = 诸率(版); 病 = []; n = 0
+    for 号, 原, 白 in 条:
+        for 名, 数, 单 in 引数.findall(白):
+            if 名 not in 率: continue
+            实 = 率[名]; 称 = float(数.replace(",", "").replace("_", ""))
+            候 = [实] + ([实 / 10000.0] if 单 == "日" else [])
+            n += 1
+            if not any(abs(称 - c) <= max(abs(c) * 1e-12, 5e-13) for c in 候):
+                病.append(f"{版}〔原 {号}〕白话称「{名} ＝ {数}{单 or ''}」"
+                          f"，而本码 {名} ＝ {实:g}（分）")
+    return n, 病
+
+# ═══ 四版同文之闸 ══════════════════════════════════════════════
+# 〔何以立此闸〕古文与白话四版共用，**唯码行不同**。手铺四版，必生「甲改了乙没跟」
+#   —— 此係本观三轮内修所见之常病，且对拍照不出（对拍只比输出，不比注）。
+#   故立此闸：同一元史行号所系之〔原〕与〔白〕，四版须逐字全同；某版缺之亦记。
+def 采(路, 前):
+    原式 = re.compile(re.escape(前) + r"〔原\s*(\d+)〕(.+)$")
+    白式 = re.compile(re.escape(前) + r"〔白〕(.*)$")
+    续式 = re.compile(re.escape(前) + r"\s{2,}(\S.*)$")
+    行 = open(路, encoding="utf-8").read().split("\n")
+    出, i = [], 0
+    while i < len(行):
+        m = 原式.search(行[i])
+        if not m: i += 1; continue
+        号, 原 = int(m.group(1)), m.group(2).strip()
+        i += 1
+        while i < len(行) and 原式.search(行[i]): i += 1   # 一码多原
+        白 = []
+        if i < len(行) and 白式.search(行[i]):
+            白.append(白式.search(行[i]).group(1).strip()); i += 1
+            while i < len(行):
+                c = 续式.search(行[i])
+                if not c or 原式.search(行[i]) or 白式.search(行[i]): break
+                白.append(c.group(1).strip()); i += 1
+        出.append((号, 原, " ".join(白)))
+    return 出
+
+def 同文(版列):
+    册 = {}
+    for 版 in 版列:
+        for f in 源[版]:
+            q = os.path.join(根, f"授时历{版}", f)
+            if os.path.exists(q):
+                for 号, 原, 白 in 采(q, 标[版]):
+                    册.setdefault((号, 净(原)), {})[版] = (原, 白)
+    # 〔缺与不一，两事不可混〕
+    #   **不一** ＝ 四版白话相左 —— 係**病**：甲改了乙没跟，正是本闸所为而立。
+    #   **未镜** ＝ 某版尚无此条 —— 係**进度**，非病。铺设之期全程如此，
+    #     若以未镜为病，则通期长红，红遂失其义（狼来了）。故只计数，不判败。
+    病, 未镜 = [], []
+    for (号, _), d in sorted(册.items()):
+        缺 = [v for v in 版列 if v not in d]
+        文 = {v: x[1] for v, x in d.items()}
+        if len(set(文.values())) > 1:
+            病.append(f"〔原 {号}〕**四版白话不一**：" +
+                      "｜".join(f"{v}「{t[:22]}」" for v, t in sorted(文.items())))
+        elif 缺:
+            未镜.append(f"〔原 {号}〕未镜于 {'／'.join(缺)}：{list(d.values())[0][0][:26]}")
+    return len(册), 病, 未镜
+
 版列 = sys.argv[1:] or ["py", "cpp", "c", "rust"]
 总病 = []
 print("三行·查 ── 〔原〕逐字对元史正本，〔白〕只验在否")
@@ -79,5 +164,22 @@ for 版 in 版列:
         a, b = 查(q, 标[版]); c += a; bs += b
     总病 += bs
     print(f"  {版:5} 三行 {c:3} 处　{'✅ 皆合正本' if not bs else f'❗{len(bs)}'}")
+# 白话所引之数
+_dn, _db = 0, []
+for 版 in 版列:
+    for f in 源[版]:
+        q = os.path.join(根, f"授时历{版}", f)
+        if os.path.exists(q):
+            a_, b_ = 验数(版, 采(q, 标[版])); _dn += a_; _db += b_
+总病 += _db
+print(f"  白话引数 {_dn:3} 处　{'✅ 皆合本码诸率' if not _db else f'❗{len(_db)}'}")
+
+if len(版列) > 1:
+    n, bs, 未 = 同文(版列)
+    总病 += bs
+    齐 = n - len(未)
+    print(f"  四版同文 {n:3} 条　已齐 {齐}　待镜 {len(未)}　"
+          f"{'✅ 凡四版共有者逐字同' if not bs else f'❗不一 {len(bs)}'}")
+    if 未: print(f"       ⏳ 待镜（非病，係进度）：{len(未)} 条，首条 {未[0][:46]}…")
 for b in 总病: print("   ", b)
 sys.exit(1 if 总病 else 0)
