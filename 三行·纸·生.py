@@ -1,0 +1,109 @@
+# -*- coding: utf-8 -*-
+"""三行对照纸之生 —— 把古文、白话、码摆在同一页上，按歷經术序排。
+
+〔此纸为谁而作〕人令：「为了让航天人、代码人、古文研究者、天体人、数学家，
+  同看一贴纸，哪怕我们有错误、有失误，我们摆在台面上。」
+  故一术之下并列四层，各取所需，**互不遮掩**：
+    〔經〕元史正文全录（一字不改，夾注仍以圆括号存其旧）
+    〔原〕逐句 —— 本码於此句所引之原文（带元史行号，机器逐字验过）
+    〔白〕逐句 —— 地以今语释之（**属後世解释层，机器只验其在否，不验其对否**）
+    〔码〕逐句 —— 该句所落之码
+
+〔读者须知·三等不同〕
+  〔經〕**可信**：自藏经阁正本逐字取，校记另列。
+  〔原〕**可验**：机器逐字比对正本该行，引错、记错行、窜改皆当场现形。
+  〔白〕**只可参**：地所拟，未经任何外证。读者若与〔經〕对不上，**以〔經〕为准，
+        并请指出** —— 本纸之作，正为让外人指得出。
+  又：某些码之果**不入输出**，纵然写错亦无从察觉，见 诸率哑者回执.txt。
+
+用法：python3 三行·纸·生.py [py|cpp|c|rust] > 三行对照纸·<版>.md
+"""
+import re, os, sys
+
+根 = os.path.dirname(os.path.abspath(__file__))
+版 = sys.argv[1] if len(sys.argv) > 1 else "rust"
+源 = {"py": ["授時歷七章.py"], "cpp": ["授時歷.hpp", "授時歷.cpp"],
+      "c": ["授時歷.h", "授時歷.c"], "rust": ["授時歷.rs"]}[版]
+标 = {"py": "#", "cpp": "//", "c": "//", "rust": "//"}[版]
+后 = {"py": "python", "cpp": "cpp", "c": "c", "rust": "rust"}[版]
+
+术 = []
+for l in open(os.path.join(根, "歷經原文.tsv"), encoding="utf-8"):
+    if l.startswith("#"): continue
+    c = l.rstrip("\n").split("\t")
+    if len(c) > 3 and c[1].isdigit(): 术.append((c[0], int(c[1]), c[2], c[3]))
+术.sort(key=lambda x: x[1])
+
+校 = {}
+for l in open(os.path.join(根, "歷經校记.tsv"), encoding="utf-8"):
+    if l.startswith("#"): continue
+    c = l.rstrip("\n").split("\t")
+    if len(c) > 2 and c[1].isdigit(): 校.setdefault(int(c[1]), []).append(c[2])
+
+原式 = re.compile(re.escape(标) + r"〔原\s*(?:([^\s:：]+)[:：])?(\d+)〕(.+)$")
+白式 = re.compile(re.escape(标) + r"〔白〕(.*)$")
+续式 = re.compile(re.escape(标) + r"\s{2,}(\S.*)$")
+
+块 = []          # (书, 号, [原…], [白…], [码…])
+for f in 源:
+    q = os.path.join(根, f"授时历{版}", f)
+    if not os.path.exists(q): continue
+    行 = open(q, encoding="utf-8").read().split("\n")
+    i = 0
+    while i < len(行):
+        if not 原式.search(行[i]): i += 1; continue
+        # 〔码〕＝ 此块之前，上一块（或空行）之後的码行
+        j = i - 1; 码 = []
+        while j >= 0 and 行[j].strip() and not 原式.search(行[j]) and not 白式.search(行[j]) \
+              and not 续式.search(行[j]):
+            码.insert(0, 行[j]); j -= 1
+            if len(码) > 8: break
+        原, 白, 书, 号 = [], [], None, None
+        while i < len(行) and 原式.search(行[i]):
+            m = 原式.search(行[i]); 书 = 书 or (m.group(1) or "元史"); 号 = 号 or int(m.group(2))
+            原.append(m.group(3).strip()); i += 1
+        if i < len(行) and 白式.search(行[i]):
+            白.append(白式.search(行[i]).group(1).strip()); i += 1
+            while i < len(行):
+                c = 续式.search(行[i])
+                if not c or 原式.search(行[i]) or 白式.search(行[i]): break
+                白.append(c.group(1).strip()); i += 1
+        块.append((书, 号, 原, 白, [x for x in 码 if x.strip()]))
+
+归 = {}
+for b in 块:
+    书, 号 = b[0], b[1]
+    if 书 != "元史": 归.setdefault(("他书", 0), []).append(b); continue
+    宿 = None
+    for 章, 行, 名, _ in 术:
+        if 行 <= 号: 宿 = (章, 行, 名)
+        else: break
+    归.setdefault(宿 or ("諸率", 0, "諸率"), []).append(b)
+
+o = []
+o.append("# 三行对照纸 · 授時歷 —— 古文 · 白话 · 码（%s 版）\n" % 版)
+o.append(__doc__.split("用法：")[0].split('"""')[-1].strip() + "\n")
+o.append(f"> 本纸係 `三行·纸·生.py` 自码与正本合成，**不手写**；改码或改正本而不重生，"
+         f"则纸与源相左。今载三行块 **{len(块)}** 处。\n")
+o.append("---\n")
+
+序 = sorted(归, key=lambda k: (k[1] if isinstance(k[1], int) else 0))
+for k in 序:
+    if k[0] == "他书":
+        o.append("\n## 附 · 引他书者\n"); 头 = None
+    else:
+        章, 行, 名 = k
+        o.append(f"\n## {名}　〔{章}〕元史:{行}\n")
+        头 = next((t for t in 术 if t[1] == 行), None)
+        if 头:
+            o.append("**〔經〕**（元史正文逐字，夾注仍以圆括号存其旧）\n")
+            o.append("```\n" + 头[3] + "\n```\n")
+        for 号2, cs in 校.items():
+            if 头 and 头[1] <= 号2 < 头[1] + 60:
+                for c in cs: o.append(f"> **〔校记〕**（点校层，非正文）{c}\n")
+    for 书, 号, 原, 白, 码 in 归[k]:
+        o.append(f"\n**〔原 {书}:{号}〕**　" + "　／　".join(原))
+        if 白: o.append("\n**〔白〕**　" + " ".join(白))
+        if 码: o.append(f"\n```{后}\n" + "\n".join(码) + "\n```\n")
+        else: o.append("\n")
+print("\n".join(o))
