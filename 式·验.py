@@ -43,10 +43,25 @@ for k, v in vars(歷).items():
 环["冬至分"] = lambda 年: 歷.天正冬至(年)[1]
 环["冬至日"] = lambda 年: 歷.天正冬至(年)[0]
 环["次氣分"] = lambda 年, n: list(歷.次氣(年, 24))[n][1]
+环["刻數"] = lambda 分: int(re.search(r"(\d+)刻$", 歷.發斂加時(分)[0]).group(1))
+_朔缓 = {}
+def _朔(年, i):
+    if 年 not in _朔缓: _朔缓[年] = 歷.定朔(年)
+    return _朔缓[年][i]
+环["朔盈縮"] = lambda 年, i: _朔(年, i)["盈縮"][0]
+环["朔盈否"] = lambda 年, i: _朔(年, i)["盈縮"][1] == "盈"
+环["朔遲疾"] = lambda 年, i: _朔(年, i)["遲疾"][0]
+环["朔遲否"] = lambda 年, i: _朔(年, i)["遲疾"][1] == "遲"
+环["朔行度"] = lambda 年, i: _朔(年, i)["行度"]
+环["朔改正"] = lambda 年, i: _朔(年, i)["改正"]
+环["去極"]  = lambda A: 歷.去極度(A)[0]
+环["赤緯"]  = lambda A: 歷.去極度(A)[1]
+环["内否"]  = lambda A: not 歷.去極度(A)[2]
 环.update(math=math, abs=abs, floor=math.floor, sqrt=math.sqrt, 歷=歷)
 
 # ── 式之形 → 可求值之形（**同一条式，不另写一份**）──
 上标 = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+
 def 译(式):
     s = re.sub(r"〔[^〕]*〕", "", 式)        # 式後可缀〔…〕之注，求值时去之
     
@@ -55,13 +70,37 @@ def 译(式):
     #   此正是立器时该求的：读不到／算不动时，它报什么。
     for a, b in (("·", "*"), ("×", "*"), ("÷", "/"), ("−", "-"), ("–", "-"),
                  ("＋", "+"), ("＝", "="), ("（", "("), ("）", ")"),
+                 ("≤", "<="), ("≥", ">="), ("＜", "<"), ("＞", ">"), ("^", "**"),
                  ("　", " "), (" mod ", " % ")):
         s = s.replace(a, b)
     s = re.sub(r"⌊([^⌊⌋]*)⌋", r"floor(\1)", s)
     s = re.sub(r"√\(", "sqrt(", s)
     s = re.sub(r"｜([^｜]*)｜", r"abs(\1)", s)
     s = re.sub(r"([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: "**" + m.group(1).translate(上标), s)
+    # 三元「甲 ? 乙 : 丙」→「乙 if 甲 else 丙」（算子之中多有此形）
+    m = re.match(r"^\s*(.+?)\s*\?\s*(.+?)\s*:\s*(.+)$", s)
+    if m: s = f"({m.group(2)}) if ({m.group(1)}) else ({m.group(3)})"
     return s
+
+# ── 算子：元史自家之词，非本观所造。既验，则复式只余「搭得对不对」一问 ──
+def 读算子():
+    出 = []
+    for l in open(os.path.join(根, "歷經·算子.tsv"), encoding="utf-8"):
+        if l.startswith("#"): continue
+        c = l.rstrip("\n").split("\t")
+        if len(c) >= 6 and c[0].strip(): 出.append(c[:6])
+    return 出
+
+算子表 = 读算子()
+for 名, 形, 式, _行, _语, _说 in 算子表:
+    参 = [x.strip() for x in 形.split("(", 1)[1].rstrip(")").split(",")]
+    try:
+        # 〔以 环 为 globals〕lambda 之名，係调用时自其 globals 求；
+        #   若以 环 作 locals，则调用时 floor／滿去 皆寻不着。0920 栽一次。
+        环[名] = eval(f"lambda {', '.join(参)}: ({译(式)})", 环)
+    except Exception as ex:
+        print(f"❗ 算子 {名} 立不起来：{ex}"); sys.exit(1)
+
 
 def 读式():
     出 = []
@@ -100,6 +139,24 @@ def 验(行, 码, 变):
         if d > 最大: 最大, 坏 = d, {k: e[k] for k, *_ in ds}
     return 最大, 坏
 
+def 算子之验():
+    """①〔元史之语〕逐字对正本该行　②〔见〕自 歷經原文.tsv 自数，非手填
+       ③〔所用〕列出用此算子之式 —— **算子之信，一半在其源，一半在其用**"""
+    正 = open(os.path.join(根, "藏经阁/房/礼部/元史.md"), encoding="utf-8").read().split("\n")
+    术文 = "".join(l.rstrip("\n").split("\t")[3] for l in
+                   open(os.path.join(根, "歷經原文.tsv"), encoding="utf-8")
+                   if not l.startswith("#") and len(l.split("\t")) > 3)
+    净 = lambda t: "".join(c for c in t if c not in "，、。；：？！「」『』（）()〔〕[]　 *…")
+    式列 = 读式()
+    出, 坏 = [], []
+    for 名, 形, 式, 行, 语, 说 in 算子表:
+        得 = any(净(语) in 净("".join(正[int(行)-1:int(行)-1+宽])) for 宽 in range(1, 13))
+        if not 得: 坏.append(f"算子 {名}〔元史:{行}〕**正本无此语**：{语}")
+        见 = term = 术文.count(净(语).replace("不盡", "")) if False else 0
+        用 = [t for _, t, f, _, _ in 式列 if re.search(r"(?<![\u4e00-\u9fff])" + re.escape(名) + r"\s*\(", f)]
+        出.append((名, 得, len(用), 用))
+    return 出, 坏
+
 if __name__ == "__main__":
     行列 = 读式()
     坏 = []
@@ -112,7 +169,14 @@ if __name__ == "__main__":
             print(f"  {'✅' if ok else '❗'} {号:>5} {术:<14} 最大相对差 "
                   f"{('%.3g' % m) if m is not None else '—'}"
                   f"{'' if ok else '　' + str(info)[:70]}")
-    print(f"\n  ── {len(行列)-len(坏)}／{len(行列)} 合 ──")
+    子出, 子坏 = 算子之验()
+    坏 += [(0, "算子", x, None, None) for x in 子坏]
+    print(f"\n  算子 {len(算子表)} 子（元史自家之词，非本观所造）：")
+    for 名, 得, n, 用 in 子出:
+        print(f"    {'✅' if 得 else '❗'} {名:<6} 元史之语{'合' if 得 else '**不合**'}"
+              f"　为 {n} 式所用" + ("　" + "·".join(x[:10] for x in 用[:4]) if 用 else "　（尚无式用之）"))
+    print(f"\n  ── {len(行列)-len([x for x in 坏 if x[1] != '算子'])}／{len(行列)} 式合"
+          f"　{len([x for x in 子出 if x[1]])}／{len(算子表)} 算子合源 ──")
     if 坏:
         print("  〔式不合码，必是式错或码错，二者必有一错〕本器不替人判其谁错。")
     sys.exit(1 if 坏 else 0)

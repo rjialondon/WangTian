@@ -37,6 +37,12 @@ for l in open(os.path.join(根, "歷經原文.tsv"), encoding="utf-8"):
     if len(c) > 3 and c[1].isdigit(): 术.append((c[0], int(c[1]), c[2], c[3]))
 术.sort(key=lambda x: x[1])
 
+算子 = []
+for l in open(os.path.join(根, "歷經·算子.tsv"), encoding="utf-8"):
+    if l.startswith("#"): continue
+    c = l.rstrip("\n").split("\t")
+    if len(c) >= 6 and c[0].strip(): 算子.append(c[:6])
+
 式册 = {}
 for l in open(os.path.join(根, "歷經·式.tsv"), encoding="utf-8"):
     if l.startswith("#"): continue
@@ -96,6 +102,14 @@ o.append(__doc__.split("用法：")[0].split('"""')[-1].strip() + "\n")
 o.append(f"> 本纸係 `三行·纸·生.py` 自码与正本合成，**不手写**；改码或改正本而不重生，"
          f"则纸与源相左。今载三行块 **{len(块)}** 处。\n")
 o.append("---\n")
+if 算子:
+    o.append("\n## 〇 · 算子 —— **元史自家的词，非本观所造**\n")
+    o.append("凡下文之式，皆以此数子搭成。**算子既各合其元史之语，则复式只余「搭得对不对」一问。**\n")
+    o.append("改坏一个算子，用到它的式子会一并转红（`式·验.py` 逐点对算）。\n")
+    o.append("\n| 算子 | 式 | 元史之语（逐字受验） | 说 |\n|---|---|---|---|\n"
+             + "\n".join(f"| `{形}` | `{式}` | 元史:{行}「{语}」 | {说} |"
+                          for 名, 形, 式, 行, 语, 说 in 算子))
+    o.append("\n---\n")
 
 序 = sorted(归, key=lambda k: (k[1] if isinstance(k[1], int) else 0))
 for k in 序:
