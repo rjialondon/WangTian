@@ -23,6 +23,14 @@
 import importlib.util as U, io, contextlib, itertools, os, sys
 
 根 = os.path.dirname(os.path.abspath(__file__))
+# 〔0920 栽一次·陈 pyc 之骗〕攻击试验作**同长度**替换（如 250→251），
+#   写入与复原若落在同一秒内，则 .pyc 所记之源 mtime 与大小皆「仍然有效」，
+#   **复原之後所载的仍是被攻击的那一版** —— 器遂对着一个看不见的中间层说话，
+#   而其所报之红，看上去与真伤一模一样。
+#   故凡本观之器载本码为模块者，一律禁写字节码并先失效其缓存。
+import sys as _sys, importlib as _il
+_sys.dont_write_bytecode = True
+_il.invalidate_caches()
 with contextlib.redirect_stdout(io.StringIO()):
     _sp = U.spec_from_file_location("歷", os.path.join(根, "授时历py", "授時歷七章.py"))
     歷 = U.module_from_spec(_sp); _sp.loader.exec_module(歷)
