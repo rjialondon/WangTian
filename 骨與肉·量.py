@@ -65,9 +65,29 @@ def 肉():
     ("日食之果不入输出", "南北差·東西差·定用分等**算是算了而不进输出**，故无靶可验（见 诸率哑者回执.txt）"),
 ]
 
+def 源印():
+    """诸率之值 ＋ 各表之长 —— 骨肉之量全由此二者定，故以其印代之。
+       〔何以立此〕重跑贪心求最小生成集须两分钟余，而内查当随时可跑；
+       故内查只核**源未动**，源一动则此条转红，令人重跑。"""
+    import hashlib
+    h = hashlib.md5()
+    for k in sorted(率): h.update(f"{k}={率[k]!r};".encode())
+    for 名, n in 肉(): h.update(f"{名}:{n};".encode())
+    return h.hexdigest()
+
 if __name__ == "__main__":
+    if "--核" in sys.argv:
+        纸 = open(os.path.join(根, "骨與肉回执.txt"), encoding="utf-8").read() \
+             if os.path.exists(os.path.join(根, "骨與肉回执.txt")) else ""
+        载 = re.search(r"源印\s+([0-9a-f]{32})", 纸)
+        今 = 源印()
+        合 = bool(载) and 载.group(1) == 今
+        print(f"骨與肉回执 {'✅ 源未动' if 合 else '❗ **源已动而回执未跟**，须重跑'}"
+              f"（回执 {载.group(1)[:8] if 载 else '?'} ／ 今 {今[:8]}）")
+        sys.exit(0 if 合 else 1)
     生 = 骨(); 表 = 肉(); 共 = sum(n for _, n in 表)
-    print("骨與肉·量 ── 授時歷之中，多少是结构，多少是实测\n")
+    print("骨與肉·量 ── 授時歷之中，多少是结构，多少是实测")
+    print(f"  源印 {源印()}　〔诸率之值 ＋ 各表之长 —— 此二者未动则骨肉之量不变〕\n")
     print(f"  〔骨〕三十七率之中，**必须实测给定者 {len(生)} 个**，其余 {len(率)-len(生)} 个由之必然推出：")
     for i, k in enumerate(生, 1): print(f"     {i:>2}. {k:<10}{率[k]:>16,.4f}")
     print(f"\n  〔肉〕随身之实测表 **{len(表)} 张，共 {共} 项**：")
