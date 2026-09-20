@@ -317,6 +317,38 @@ _z = re.search(r"兼为零件者 (\d+) 术", 读(P("术之為子回执.txt")))
    f"今 {_m.group(1) if _m else '?'} ／ 回执 {_z.group(1) if _z else '?'}"
    f" —— 须 `python3 术之為子·数.py > 术之為子回执.txt`")
 
+# ═══ 廿七 · 四版之默认输出，其结论须同（**对拍照不出者**）═════════
+# 〔0920 交付前自查所栽·此条之由〕冬至四十八事之靶，py 于 0920 已译曆議之年名（＋1），
+#   **而 rust／cpp／c 三版未跟** —— 三版皆报「48 事无一合，平均差 523.63 刻」，
+#   而 py 报「日辰全合」。**二者直接打架，而对拍全绿**：
+#   **对拍所比者係 `--对拍` 之 TSV，此靶在默认输出之内，不在其中。**
+#   故立此条：比三版默认输出之**结论性数字**（自洽之条名 · 冬至靶之计数），须尽同。
+import tempfile as _t2
+_d2 = _t2.mkdtemp()
+_造2 = [("c", ["cc","-std=c99","-O2","主.c","授時歷.c","數表.c","-o",_d2+"/c","-lm"]),
+        ("cpp", ["c++","-std=c++17","-O2","授時歷.cpp","-o",_d2+"/x"]),
+        ("rust", ["rustc","--edition","2021","-O","主.rs","-o",_d2+"/r"])]
+_出2, _坏2 = {}, []
+for _v, _cmd in _造2:
+    _rr = subprocess.run(_cmd, capture_output=True, cwd=os.path.join(根, f"授时历{_v}"))
+    if _rr.returncode: _坏2.append(f"{_v} 编译不过"); continue
+    _b = _cmd[_cmd.index("-o")+1]
+    _t = subprocess.run([_b], capture_output=True, cwd=os.path.join(根, f"授时历{_v}")
+                        ).stdout.decode("utf-8","replace")
+    _条 = tuple(sorted(re.sub(r"\s+"," ",m.group(1)).strip()
+                       for m in re.finditer(r"[✅❗]\s+(.+?)\s+载", _t)))
+    _冬 = re.search(r"日辰合且刻差<0\.5：(\d+)　日辰合且刻差≤3：(\d+)　其余：(\d+)", _t)
+    _出2[_v] = (_条, _冬.groups() if _冬 else None)
+if len({x[0] for x in _出2.values()}) > 1:
+    _全 = set().union(*[set(x[0]) for x in _出2.values()])
+    for _v, x in _出2.items():
+        _缺 = sorted(_全 - set(x[0]))
+        if _缺: _坏2.append(f"{_v} 缺自洽之条 {len(_缺)}：" + "／".join(_缺)[:90])
+if len({x[1] for x in _出2.values()}) > 1:
+    _坏2.append("三版冬至靶之计数不一：" + "　".join(f"{v}={x[1]}" for v, x in _出2.items()))
+记(not _坏2, f"四版默认输出之结论同（自洽 {len(list(_出2.values())[0][0]) if _出2 else '?'} 条·"
+            f"冬至靶 {list(_出2.values())[0][1] if _出2 else '?'}）", "；".join(_坏2)[:400])
+
 # ═══ 报 ═══════════════════════════════════════════════════════
 W = "═" * 74
 print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
