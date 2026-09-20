@@ -75,11 +75,20 @@ def 查(路, 前):
 #   读者（数学家、天体人）第一眼必核此数。故拿它对本码之常数，当场比对。
 #   〔0920 即栽一次〕手写「朔虚 ＝ 0.46941 日」，实係 0.469407，四舍五入进了白话。
 #   数不真则白话虽通亦是伪 —— 此闸专治此病。
-率式 = {"py":   re.compile(r"^(\S+?)\s*=\s*([0-9][0-9_.]*)\s*(?:#|$)", re.M),
-        "rust": re.compile(r"^pub const (\S+?):[^=]+=\s*([0-9][0-9_.]*)", re.M),
-        "cpp":  re.compile(r"constexpr\s+\S+\s+(\S+?)\s*=\s*([0-9][0-9_.]*)"),
-        "c":    re.compile(r"^(?:static )?const\s+\S+\s+(\S+?)\s*=\s*([0-9][0-9_.]*)", re.M)}
-引数 = re.compile(r"([\u4e00-\u9fff]{2,4})\s*[＝=]\s*([0-9][0-9,._]*)\s*(分|日|度)?")
+# 〔取数须能算式·0920 栽一次〕限分 之定义係 `10000.0 / 12.20` 而非字面量，
+#   初版取数器只抓首个数字遂得 10000，反诬白话之 819.67 为误。
+#   **取数器比所取之物浅，便会反过来诬告正确的文** —— 故此处容简单算式。
+率式 = {"py":   re.compile(r"^(\S+?)\s*=\s*([0-9][0-9_.\s+\-*/()]*?)\s*(?:#|$)", re.M),
+        "rust": re.compile(r"^pub const (\S+?):[^=]+=\s*([0-9][0-9_.\s+\-*/()]*?);", re.M),
+        "cpp":  re.compile(r"constexpr\s+\S+\s+(\S+?)\s*=\s*([0-9][0-9_.\s+\-*/()]*?);"),
+        "c":    re.compile(r"^(?:static )?const\s+\S+\s+(\S+?)\s*=\s*([0-9][0-9_.\s+\-*/()]*?);", re.M)}
+算式 = re.compile(r"^[0-9_.\s+\-*/()]+$")
+# 〔约数之律〕白话中凡引本码之数，**须与本码逐位全同**；
+#   若欲取约，**必标其为约**（数後加「…」，或数前冠「约」「≈」），
+#   标了则只验其捨入是否正确（末位之半以内）。
+#   **不许不标而约** —— 不标之约与写错，读者分不出；分不出即是伪。
+引数 = re.compile(r"([\u4e00-\u9fff]{2,4})\s*[＝=]\s*(?:(约|≈)\s*)?"
+                  r"([0-9][0-9,._]*)\s*(…|\.\.\.)?\s*(分|日|度)?")
 
 def 诸率(版):
     d = {}
@@ -87,21 +96,27 @@ def 诸率(版):
         q = os.path.join(根, f"授时历{版}", f)
         if not os.path.exists(q): continue
         for 名, 值 in 率式[版].findall(open(q, encoding="utf-8").read()):
-            try: d.setdefault(名, float(值.replace("_", "")))
-            except ValueError: pass
+            值 = 值.replace("_", "").strip()
+            if not 算式.match(值): continue
+            try: d.setdefault(名, float(eval(值, {"__builtins__": {}}, {})))
+            except Exception: pass
     return d
 
 def 验数(版, 条):
     率 = 诸率(版); 病 = []; n = 0
     for 号, 原, 白 in 条:
-        for 名, 数, 单 in 引数.findall(白):
+        for 名, 约前, 数, 约後, 单 in 引数.findall(白):
             if 名 not in 率: continue
-            实 = 率[名]; 称 = float(数.replace(",", "").replace("_", ""))
+            实 = 率[名]; 数 = 数.replace(",", "").replace("_", "")
+            称 = float(数); 标约 = bool(约前 or 约後)
             候 = [实] + ([实 / 10000.0] if 单 == "日" else [])
             n += 1
-            if not any(abs(称 - c) <= max(abs(c) * 1e-12, 5e-13) for c in 候):
-                病.append(f"{版}〔原 {号}〕白话称「{名} ＝ {数}{单 or ''}」"
-                          f"，而本码 {名} ＝ {实:g}（分）")
+            小 = len(数.split(".")[1]) if "." in 数 else 0
+            容 = (0.5 * 10 ** -小) if 标约 else 0.0
+            if not any(abs(称 - c) <= max(容, abs(c) * 1e-12, 5e-13) for c in 候):
+                何 = "捨入亦不合" if 标约 else "**不合，且未标为约**"
+                病.append(f"{版}〔原 {号}〕白话称「{名} ＝ {约前}{数}{约後}{单 or ''}」{何}"
+                          f"，本码 {名} ＝ {实:g}（分）")
     return n, 病
 
 # ═══ 四版同文之闸 ══════════════════════════════════════════════

@@ -167,6 +167,17 @@ _o = _r.stdout.decode("utf-8", "replace")
 _n = sum(int(m) for m in re.findall(r"三行\s+(\d+) 处", _o))
 记(_r.returncode == 0, f"三行制〔原〕逐字合元史正本（今 {_n} 处）", _o.strip()[-400:])
 
+# ═══ 十四 · 夾注劈处皆行断所致否 ════════════════════════════════
+# 〔不验则有二险〕一係外来读者疑本观转录有失（此形最像抄漏）；
+#   二係本观以一个顺口的解释掩了一处真分歧。故逐处求其在正本之实证：
+#   前半须正是某行之末、後半须正是次行之首；**不得证者留疑，不得并入**。
+_r = subprocess.run([sys.executable, P("夾注劈处·查.py")], capture_output=True, cwd=根)
+_o = _r.stdout.decode("utf-8", "replace")
+_m = re.search(r"行断所致（正本有据）(\d+)\S*\s*留疑 (\d+)", _o)
+记(_r.returncode == 0,
+   f"夾注劈处皆行断所致（{_m.group(1) if _m else '?'} 处有据，留疑 {_m.group(2) if _m else '?'}）",
+   _o.strip()[-400:])
+
 # ═══ 报 ═══════════════════════════════════════════════════════
 W = "═" * 74
 print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
