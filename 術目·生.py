@@ -78,20 +78,39 @@ def 取块():
     return 块
 
 def 倚(术码):
-    """术唤术之图、其深、其被唤之数。
-       深 ＝ 0 谓不倚他术；深 n 谓其所倚之最长链为 n。遇环则以 0 断之（今无环）。"""
-    块 = 取块(); 有 = {f for f in 术码 if f in 块}
-    唤 = {f: {g for g in 有 if g != f and
-              re.search(r"(?<![一-鿿\w])" + re.escape(g) + r"\s*[(:]", 块[f])} for f in 有}
+    """术倚术之图、其深、其被倚之数。
+
+       〔0920 人问「你看看你做对了没」而查出之漏〕初版只数**术直接唤术**，
+       而 rust 中尚有二十九个**助**（非术之辅函）。若某术唤一助、助中又唤他术，
+       此倚即被漏掉 —— 实查得二处：
+         四正加時黃道日度 → 〔经助〕→ 冬至赤道日度
+         定合定積定星     → 〔经助〕→ 盈縮差
+       故今**以助为通路穿之**：自一术出发，遇术则记，遇助则继续穿，直至穷尽。
+       深 ＝ 0 谓不倚他术（只吃常数与数表）；深 n 谓其所倚之最长链为 n。
+       遇环则以 0 断之（今无环）。"""
+    块 = 取块(); 全 = set(块)
+    有 = {f for f in 术码 if f in 块}; 助 = 全 - 有
+    唤 = {f: {g for g in 全 if g != f and
+              re.search(r"(?<![一-鿿\w])" + re.escape(g) + r"\s*[(:]", 块[f])} for f in 全}
+    def 及术(f):
+        见, 待, 走 = set(), list(唤[f]), set()
+        while 待:
+            g = 待.pop()
+            if g in 走: continue
+            走.add(g)
+            if g in 有: 见.add(g)
+            else: 待 += list(唤[g])          # 助 —— 穿之
+        return 见
+    图 = {f: 及术(f) for f in 有}
     memo = {}
     def 深(f, 路=frozenset()):
         if f in memo: return memo[f]
         if f in 路: return 0
-        d = max([深(g, 路 | {f}) + 1 for g in 唤[f]], default=0)
+        d = max([深(g, 路 | {f}) + 1 for g in 图[f]], default=0)
         memo[f] = d; return d
     被 = {}
     for f in 有:
-        for g in 唤[f]: 被[g] = 被.get(g, 0) + 1
+        for g in 图[f]: 被[g] = 被.get(g, 0) + 1
     return {f: 深(f) for f in 有}, 被
 
 def 宽(s):
