@@ -17,8 +17,17 @@
 import sys, os, re
 
 根 = os.path.dirname(os.path.abspath(__file__))
-正本 = os.path.join(根, "藏经阁/房/礼部/元史.md")
-文 = open(正本, encoding="utf-8").read().split("\n")
+# 〔一书不够·0920 扩〕〔原〕之锚本只认元史，而本码引明史者不少
+#   （如月食定用分之因 4920 即据明史改元史）。彼时那几行**无人机验**，
+#   与三行制之本意相违 —— 故容书名：〔原 明史:12625〕，无书名者仍默认元史。
+阁 = os.path.join(根, "藏经阁/房/礼部")
+_书 = {}
+def 书(名="元史"):
+    if 名 not in _书:
+        q = os.path.join(阁, f"{名}.md")
+        _书[名] = open(q, encoding="utf-8").read().split("\n") if os.path.exists(q) else None
+    return _书[名]
+文 = 书("元史")
 
 源 = {"py":   ["授時歷七章.py"],
       "cpp":  ["授時歷.hpp", "授時歷.cpp"],
@@ -33,14 +42,18 @@ def 净(s):
 窗 = 12   # 原文硬换行，一术之句可跨数行；越窗即当疑
 
 def 查(路, 前):
-    原式 = re.compile(re.escape(前) + r"〔原\s*(\d+)〕(.+)$")
+    原式 = re.compile(re.escape(前) + r"〔原\s*(?:([^\s:：]+)[:：])?(\d+)〕(.+)$")
     白式 = re.compile(re.escape(前) + r"〔白〕")
     行 = open(路, encoding="utf-8").read().split("\n")
     合, 病 = 0, []
     for i, L in enumerate(行):
         m = 原式.search(L)
         if not m: continue
-        号, 引 = int(m.group(1)), m.group(2).strip()
+        名, 号, 引 = (m.group(1) or "元史"), int(m.group(2)), m.group(3).strip()
+        海本 = 书(名)
+        if 海本 is None:
+            病.append(f"{os.path.basename(路)}:{i+1}　〔原 {名}:{号}〕**阁中无此书**")
+            continue
 
         # ①〔白〕须紧随其後（容〔原〕连叠与续行）
         j = i + 1
@@ -53,7 +66,7 @@ def 查(路, 前):
         段 = [净(x) for x in 引.split("…") if 净(x)]
         got = None
         for 宽 in range(1, 窗 + 1):
-            海 = 净("".join(文[号-1 : 号-1+宽]))
+            海 = 净("".join(海本[号-1 : 号-1+宽]))
             p = 0; ok = True
             for 片 in 段:
                 q = 海.find(片, p)
@@ -61,7 +74,7 @@ def 查(路, 前):
                 p = q + len(片)
             if ok: got = 宽; break
         if got is None:
-            病.append(f"{os.path.basename(路)}:{i+1}　〔原 {号}〕**正本无此文**：{引[:34]}")
+            病.append(f"{os.path.basename(路)}:{i+1}　〔原 {名}:{号}〕**正本无此文**：{引[:34]}")
         elif got > 1:
             合 += 1   # 原文硬换行所致，非病，但记其跨行
         else:
@@ -124,7 +137,7 @@ def 验数(版, 条):
 #   —— 此係本观三轮内修所见之常病，且对拍照不出（对拍只比输出，不比注）。
 #   故立此闸：同一元史行号所系之〔原〕与〔白〕，四版须逐字全同；某版缺之亦记。
 def 采(路, 前):
-    原式 = re.compile(re.escape(前) + r"〔原\s*(\d+)〕(.+)$")
+    原式 = re.compile(re.escape(前) + r"〔原\s*(?:([^\s:：]+)[:：])?(\d+)〕(.+)$")
     白式 = re.compile(re.escape(前) + r"〔白〕(.*)$")
     续式 = re.compile(re.escape(前) + r"\s{2,}(\S.*)$")
     行 = open(路, encoding="utf-8").read().split("\n")
@@ -132,7 +145,7 @@ def 采(路, 前):
     while i < len(行):
         m = 原式.search(行[i])
         if not m: i += 1; continue
-        号, 原 = int(m.group(1)), m.group(2).strip()
+        号, 原 = f"{m.group(1) or '元史'}:{m.group(2)}", m.group(3).strip()
         i += 1
         while i < len(行) and 原式.search(行[i]): i += 1   # 一码多原
         白 = []
