@@ -109,6 +109,16 @@ for _k in ("合應", "周率", "歷應", "歷率", "度率"): 环["木" + _k] = 
 环["木火土見伏"] = lambda 汎積, 行差: 歷.木火土定見伏("木", 汎積, True, True, 行差)
 环["木伏見度"]   = float(歷.五星["木"]["伏見"] if not isinstance(歷.五星["木"]["伏見"], tuple) else 歷.五星["木"]["伏見"][0])
 环["歲周日"]     = float(歷.歲實) / float(歷.日周)
+环["四正赤積k"] = lambda 年, k: 歷.四正赤道宿積度(年)[k][1]
+环["赤道宿度k"] = lambda 年, k: dict(歷.赤道宿度)[歷.四正赤道宿積度(年)[k][0]]
+环["黃道宿度推"] = lambda 年, k: 歷.推黃道宿度(年)[歷.四正赤道宿積度(年)[k][0]]
+环["冬至黃道度"] = lambda 年: 歷.冬至加時黃道日度(年)[0]
+环["冬至赤宿度"] = lambda 年: 歷.冬至赤道日度(年)[1][1]
+环["夜半入交v"]  = lambda 汎, 小餘: 歷.定朔望夜半入交(汎, 小餘)[0]
+环["次朔入交v"]  = lambda 汎, 小餘, 大: 歷.定朔望夜半入交(汎, 小餘, bool(大))[1]
+环["日食所起v"]  = lambda 食分, 陰: 歷.食所起(食分, "陰" if 陰 else "陽", False)
+环["月食所起v"]  = lambda 食分, 陰: 歷.食所起(食分, "陰" if 陰 else "陽", True)
+环["食甚定積v"]  = lambda 定度, 盈, 年, 望: 歷.食甚宿次(定度, "盈" if 盈 else "縮", 年, bool(望))[0]
 环["去極"]  = lambda A: 歷.去極度(A)[0]
 环["赤緯"]  = lambda A: 歷.去極度(A)[1]
 环["内否"]  = lambda A: not 歷.去極度(A)[2]
@@ -137,9 +147,27 @@ def 译(式):
     s = re.sub(r"√\(", "sqrt(", s)
     s = re.sub(r"｜([^｜]*)｜", r"abs(\1)", s)
     s = re.sub(r"([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: "**" + m.group(1).translate(上标), s)
-    # 三元「甲 ? 乙 : 丙」→「乙 if 甲 else 丙」（算子之中多有此形）
-    m = re.match(r"^\s*(.+?)\s*\?\s*(.+?)\s*:\s*(.+)$", s)
-    if m: s = f"({m.group(2)}) if ({m.group(1)}) else ({m.group(3)})"
+    # 三元「甲 ? 乙 : 丙」→「乙 if 甲 else 丙」；**其否支可再含三元，故递归**
+    #   （如 食所起：食分≥8 ? … : (陰 ? … : …)）
+    s = 剥括(s)
+    m = re.match(r"^\s*([^?]+?)\s*\?\s*(.+?)\s*:\s*(.+)$", s)
+    if m: s = f"({m.group(2)}) if ({m.group(1)}) else ({译(m.group(3))})"
+    return s
+
+def 剥括(s):
+    """剥尽「全包之外层括号」。〔0920 栽一次〕三元之否支常自带一对全包括号
+       （如 `(陰 ? 甲 : 乙)`），不剥则其括号被三元之切劈开，出不平衡之式，
+       而其报係费解之 SyntaxError。"""
+    s = s.strip()
+    while len(s) >= 2 and s[0] == "(" and s[-1] == ")":
+        深 = 0; 全 = True
+        for i, c in enumerate(s):
+            if c == "(": 深 += 1
+            elif c == ")":
+                深 -= 1
+                if 深 == 0 and i < len(s) - 1: 全 = False; break
+        if not 全: break
+        s = s[1:-1].strip()
     return s
 
 # ── 算子：元史自家之词，非本观所造。既验，则复式只余「搭得对不对」一问 ──
@@ -189,6 +217,10 @@ def 域(串):
 #   而 X ≈ 10⁹ 时前者先算商再乘回，已丢若干位 —— 七門·朔 与 七門·交 之差
 #   约 1.1e-7 分 ＝ 9.3e-7 秒。**天文上不足道，然不是零。**
 #   〔取向〕式写数学之真，码用数值之良；二者本该如此，不改式去迁就码。
+# 〔下标之骗·0920 又栽一次〕**Python 之标识符受 NFKC 规范**，故「四正赤積ₖ」之 ₖ
+#   悄然化作 k，遂与环中之函 四正赤積k **同名而不自知** —— 其报係
+#   「unsupported operand for +: 'function' and 'float'」，费解。
+#   故式中凡取果之处一律带其参书之（四正赤積k(年, k)），**不用下标作变量**。
 # 〔名之撞·0920 记〕**式中之名若与环中之函同名，则式读成了函，非读成量。**
 #   0920 二遇：写「14.66 − 定差」而 定差 係器中取果之函；写「加時入轉 − 日下分」同。
 #   其报係 NameError／TypeError —— **一眼可辨係名撞，非式误**，故不另设闸，
@@ -210,6 +242,13 @@ def 验(行, 码, 变):
             r = eval(码, {"__builtins__": {}}, e)
         except Exception as ex:
             return None, f"算不动：{type(ex).__name__} {ex}"
+        # 〔果非数者·0920 立〕有术之果係「话」非数（如 求日食所起 返方位之辞），
+        #   亦有返真伪者。**此等只可比其同异，不可比其差** —— 同则差记作零，异则记作大。
+        if isinstance(l, str) or isinstance(r, str) or isinstance(l, bool) or isinstance(r, bool):
+            if l != r:
+                return 1.0, ({k: e[k] for k, *_ in ds}, 1.0,
+                             f"式得「{l}」而码得「{r}」")
+            continue
         if l is None or r is None:
             # 〔0920 立〕本码于条件不合时返 None（如帶食所見之非帶食者）。
             #   **器当明告其故，不当以 TypeError 崩掉** —— 崩掉之器，读者分不出是式错还是器坏。
@@ -243,7 +282,9 @@ if __name__ == "__main__":
     print(f"式·验 ── 每式随机 {点数} 点，两边各算，比其相对差")
     for 号, 术, 式, 变, 码 in 行列:
         m, info = 验(式.split("＝", 1)[1] if "＝" in 式 else 式, 码, 变)
-        if isinstance(info, tuple): 绝对差[(号, 术)] = info[1]; info = info[0]
+        if isinstance(info, tuple):
+            绝对差[(号, 术)] = info[1]
+            info = info[0] if len(info) < 3 else f"{info[0]}　{info[2]}"
         绝 = 绝对差.get((号, 术), None)
         ok = (m is not None and m <= 严)
         浮 = (not ok) and m is not None and 绝 is not None and 绝 <= 宽绝
