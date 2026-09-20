@@ -91,6 +91,10 @@ def 查(路, 前):
 # 〔取数须能算式·0920 栽一次〕限分 之定义係 `10000.0 / 12.20` 而非字面量，
 #   初版取数器只抓首个数字遂得 10000，反诬白话之 819.67 为误。
 #   **取数器比所取之物浅，便会反过来诬告正确的文** —— 故此处容简单算式。
+# 〔取数须能解符号·0920 又栽一次〕py 作 `限分 = 日周 / 限數`，右边不以数字起，
+#   取数器读不得 —— 而 rust 同处作 `10000.0 / 12.20` 读得。
+#   **同一段白话，rust 验得一数而 py 验得零数**，正为「各版验得之数须同」一闸所擒。
+#   今容符号：以已知之率逐轮代入，直至无新解。**取数器不可比所取之物浅**（此係第三次）。
 率式 = {"py":   re.compile(r"^(\S+?)\s*=\s*([0-9][0-9_.\s+\-*/()]*?)\s*(?:#|$)", re.M),
         "rust": re.compile(r"^pub const (\S+?):[^=]+=\s*([0-9][0-9_.\s+\-*/()]*?);", re.M),
         "cpp":  re.compile(r"constexpr\s+\S+\s+(\S+?)\s*=\s*([0-9][0-9_.\s+\-*/()]*?);"),
@@ -127,6 +131,28 @@ def 诸率(版):
             if not 算式.match(值): continue
             try: d.setdefault(名, float(eval(值, {"__builtins__": {}}, {})))
             except Exception: pass
+    # 符号式（如 py 之 `限分 = 日周 / 限數`）：以已知之率逐轮代入，直至无新解
+    符式 = {"py":   re.compile(r"^([\u4e00-\u9fff_][\u4e00-\u9fff_0-9]*)\s*=\s*([^#\n=]+?)\s*(?:#|$)", re.M),
+            "rust": re.compile(r"^pub const ([^\s:]+):[^=]+=\s*([^;]+);", re.M),
+            "cpp":  re.compile(r"constexpr\s+\S+\s+([^\s=]+)\s*=\s*([^;]+);"),
+            "c":    re.compile(r"^(?:static )?const\s+\S+\s+([^\s=]+)\s*=\s*([^;]+);", re.M)}
+    候 = []
+    for f in 源[版]:
+        q = os.path.join(根, f"授时历{版}", f)
+        if os.path.exists(q):
+            候 += 符式[版].findall(open(q, encoding="utf-8").read())
+    for _ in range(6):
+        动 = False
+        for 名, 式 in 候:
+            if 名 in d: continue
+            e = 式.replace("_", "").replace("as f64", "").replace("(", " ( ").replace(")", " ) ")
+            词 = re.findall(r"[\u4e00-\u9fff_][\u4e00-\u9fff_0-9]*", e)
+            if not 词 or any(w not in d for w in 词): continue
+            for w in sorted(set(词), key=len, reverse=True): e = e.replace(w, repr(d[w]))
+            if not re.match(r"^[0-9eE_.\s+\-*/()]+$", e): continue
+            try: d[名] = float(eval(e, {"__builtins__": {}}, {})); 动 = True
+            except Exception: pass
+        if not 动: break
     return d
 
 def 验数(版, 条):
