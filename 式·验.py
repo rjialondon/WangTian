@@ -119,6 +119,30 @@ for _k in ("合應", "周率", "歷應", "歷率", "度率"): 环["木" + _k] = 
 环["日食所起v"]  = lambda 食分, 陰: 歷.食所起(食分, "陰" if 陰 else "陽", False)
 环["月食所起v"]  = lambda 食分, 陰: 歷.食所起(食分, "陰" if 陰 else "陽", True)
 环["食甚定積v"]  = lambda 定度, 盈, 年, 望: 歷.食甚宿次(定度, "盈" if 盈 else "縮", 年, bool(望))[0]
+环["朔加時定積"] = lambda 年, i: 歷.定朔弦望加時日月度(年)[i][1]
+环["赤道月度v"]  = lambda 黃積, 年: 歷.定朔弦望加時赤道月度(黃積, 年)[0]
+环["正交日v"]    = lambda 年: 歷.正交日辰(年)[0]
+环["正交黃道v"]  = lambda 年: 歷.正交黃道月度(年)[0]
+环["四正赤道宿v"] = lambda 年, k: 歷.四正赤道日度(年)[k][1][1]
+环["白定差v"]    = lambda 定限度, 初末限: (定限度 - abs(初末限)) * abs(初末限) / 1000.0
+环["白去極v"]    = lambda 限, 白定差: 歷.白道去極度(限, 白定差)[0]
+环["昏中星v"]    = lambda 晨分, 午中赤道: 歷.距中度更差度(晨分)[1] + 午中赤道
+环["距中度v"]    = lambda 晨分: 歷.距中度更差度(晨分)[1]
+环["半晝夜v"]    = lambda A: 歷.半晝夜分(A)
+环["平合定積v"] = lambda 年: 歷.平合定積("木", 年)["定積"]
+环["段所在月v"] = lambda 年, i: 歷.平合諸段所在月日("木", 年)[i][1]
+环["段定星v"]   = lambda 年, i: 歷.平合諸段加時定星("木", 年)[i][1]
+环["每日星行v"] = lambda 段序, k: 歷.每日星行("木", 段序)[k] if k < len(歷.每日星行("木", 段序)) else 0.0
+环["段初日行"]  = lambda 段序: 歷.諸段增減差("木")[段序][3]
+环["段日差"]    = lambda 段序: 歷.諸段增減差("木")[段序][5]
+环["段末日行"]  = lambda 段序: 歷.諸段增減差("木")[段序][4]
+环["定合定積v"] = lambda 年: 歷.定合定積定星("木", 年)["定積"]
+环["定合汎積v"] = lambda 年: 歷.定合定積定星("木", 年)["汎積"]
+环["距合差日v"] = lambda 年: 歷.定合定積定星("木", 年)["距合差日"]
+环["太陽積v"]   = lambda 年: 歷.定合定積定星("木", 年)["太陽盈縮積"][0]
+环["太陽盈v"]   = lambda 年: 歷.定合定積定星("木", 年)["太陽盈縮積"][1] == "盈"
+环["行差v"]     = lambda 年: 歷.定合定積定星("木", 年)["行差"]
+环["金水見伏v"] = lambda 汎積, 行差, 太陽積, 太陽盈: 歷.金水定見伏("金", 汎積, True, True, 行差, 太陽積, bool(太陽盈))
 环["去極"]  = lambda A: 歷.去極度(A)[0]
 环["赤緯"]  = lambda A: 歷.去極度(A)[1]
 环["内否"]  = lambda A: not 歷.去極度(A)[2]
@@ -244,7 +268,10 @@ def 验(行, 码, 变):
             return None, f"算不动：{type(ex).__name__} {ex}"
         # 〔果非数者·0920 立〕有术之果係「话」非数（如 求日食所起 返方位之辞），
         #   亦有返真伪者。**此等只可比其同异，不可比其差** —— 同则差记作零，异则记作大。
-        if isinstance(l, str) or isinstance(r, str) or isinstance(l, bool) or isinstance(r, bool):
+        # 〔凡非数者一律比同异，不比差〕str · bool · tuple · list 皆然。
+        #   **器不得因其非数而崩** —— 崩掉之器，读者分不出是式错还是器坏（0920 二遇）。
+        if not isinstance(l, (int, float)) or not isinstance(r, (int, float)) \
+           or isinstance(l, bool) or isinstance(r, bool):
             if l != r:
                 return 1.0, ({k: e[k] for k, *_ in ds}, 1.0,
                              f"式得「{l}」而码得「{r}」")
@@ -300,7 +327,15 @@ if __name__ == "__main__":
     for 名, 得, n, 用 in 子出:
         print(f"    {'✅' if 得 else '❗'} {名:<6} 元史之语{'合' if 得 else '**不合**'}"
               f"　为 {n} 式所用" + ("　" + "·".join(x[:10] for x in 用[:4]) if 用 else "　（尚无式用之）"))
-    print(f"\n  ── {len(行列)-len([x for x in 坏 if x[1] != '算子'])}／{len(行列)} 式合"
+    # 〔覆盖之数·0920 立〕九十三术几术有式。**此数只可进不可退** ——
+    #   退而无人知，则纸上仍旧说「全毕」而实已缺。
+    _有 = {c[0] for c in 行列}
+    _术 = [c[1] for c in (l.rstrip("\n").split("\t") for l in
+            open(os.path.join(根, "歷經原文.tsv"), encoding="utf-8")
+            if not l.startswith("#")) if len(c) > 3 and c[1].isdigit()]
+    _覆 = len([t for t in _术 if t in _有])
+    print(f"\n  覆盖 **{_覆}／{len(_术)} 术**（{len(行列)} 式）")
+    print(f"  ── {len(行列)-len([x for x in 坏 if x[1] != '算子'])}／{len(行列)} 式合"
           f"　{len([x for x in 子出 if x[1]])}／{len(算子表)} 算子合源 ──")
     if 坏:
         print("  〔式不合码，必是式错或码错，二者必有一错〕本器不替人判其谁错。")

@@ -290,6 +290,17 @@ for v in ("py", "cpp", "c", "rust"):
     记(not 缺 and not 异, f"三行对照纸·{v} 当有之节真在",
        ("缺节：" + "／".join(缺) if 缺 else "") + ("　" + "／".join(异) if 异 else ""))
 
+# ═══ 廿五 · 式之覆盖未悄然退否 ═════════════════════════════════
+# 〔此条所验者〕九十三术几术有式。**此数只可进不可退** ——
+#   退而无人知，则〇之二之纸上仍旧说「七章全毕」，而实已缺。
+#   〔0920 已到 93/93；此後若有术之式被删、或其行号被改而落不到术上，此条即红。〕
+_r = subprocess.run([sys.executable, P("式·验.py")], capture_output=True, cwd=根)
+_o = _r.stdout.decode("utf-8", "replace")
+_m = re.search(r"覆盖 \*\*(\d+)／(\d+) 术\*\*", _o)
+记(bool(_m) and _m.group(1) == _m.group(2),
+   f"式之覆盖（{_m.group(1) if _m else '?'}／{_m.group(2) if _m else '?'} 术）",
+   f"尚有术无式 —— 见 `python3 式·验.py`")
+
 # ═══ 报 ═══════════════════════════════════════════════════════
 W = "═" * 74
 print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
