@@ -99,13 +99,13 @@ long 中積(int 年, 勘 k) {
     long n = 距算(年), v;
     if (n == 0 || k.消長每 == 0) return n * 歲實;
     v = n / k.消長每;
-    return n * (年 < 曆元冬至年 ? 歲實 + v : 歲實 - v);
+    return n * (年 < 曆元 ? 歲實 + v : 歲實 - v);
 }
 
 /* 元史:23357-23360　下算：加氣應；上考：以氣應減中積，不盡以減旬周 */
 void 天正冬至(int 年, 勘 k, int *日, double *分) {
     long 积 = 中積(年, k), 余;
-    if (年 <= 曆元冬至年) 余 = (旬周 - (((积 - 氣應) % 旬周 + 旬周) % 旬周)) % 旬周;
+    if (年 <= 曆元) 余 = (旬周 - (((积 - 氣應) % 旬周 + 旬周) % 旬周)) % 旬周;
     else            余 = ((积 + 氣應) % 旬周 + 旬周) % 旬周;
     *日 = (int)(余 / 日周);
     *分 = (double)(余 - (long)(*日) * 日周);
@@ -132,7 +132,7 @@ void 天正冬至(int 年, 勘 k, int *日, double *分) {
 void 天正經朔(int 年, 勘 k, int *日, double *分, double *閏餘, long *积) {
     double 余, 冬, 通積, t;
     *积 = 中積(年, k);                                 /* 〔句一之半〕置中積 */
-    if (年 <= 曆元冬至年) {
+    if (年 <= 曆元) {
         /* 〔夾注·上考〕「以閏應減中積，滿朔實去之，不盡以減朔實為閏餘」 */
         t = fmod((double)(*积 - 閏應), 朔實);
         if (t < 0) t += 朔實;
@@ -226,7 +226,7 @@ double 遲疾差(double 入轉分, int *疾否, double *行度) {
 /* 元史:23685　置中積加轉應減閏餘，滿轉終分去之；上考者反之 */
 double 入轉(long 积, double 閏餘, int 年) {
     double v;
-    if (年 <= 曆元冬至年) {
+    if (年 <= 曆元) {
         v = fmod((double)积 + 閏餘 - 轉應, 轉終分);
         if (v < 0) v += 轉終分;
         v = fmod(轉終分 - v, 轉終分);
@@ -429,7 +429,7 @@ const double 交終日 = 272122.24 / 10000.0;
 /* 元史:23908-23911　置中積加交應減閏餘，滿交終分去之；上考者反之 */
 double 入交(long 积, double 閏餘, int 年) {
     double v;
-    if (年 <= 曆元冬至年) {
+    if (年 <= 曆元) {
         v = fmod((double)积 + 閏餘 - 交應秒, 交終分);
         if (v < 0) v += 交終分;
         v = fmod(交終分 - v, 交終分);
@@ -729,7 +729,7 @@ double 五星盈縮差(const char *星, double 入歷度, int *盈否) {
 double 平合(const char *星, int 年, 勘 k, double *後合分) {
     const 星率位 *p = 率(星);
     double 积 = (double)中積(年, k), 前合;
-    if (年 <= 曆元冬至年) {
+    if (年 <= 曆元) {
         *後合分 = fmod(积 - p->合應, p->周率);
         if (*後合分 < 0) *後合分 += p->周率;
     } else {
@@ -743,7 +743,7 @@ double 平合(const char *星, int 年, 勘 k, double *後合分) {
 double 入歷(const char *星, int 年, 勘 k, double 後合分) {
     const 星率位 *p = 率(星);
     double 积 = (double)中積(年, k), v;
-    if (年 <= 曆元冬至年) {
+    if (年 <= 曆元) {
         v = fmod(积 - p->歷應, p->歷率); if (v < 0) v += p->歷率;
         v = fmod(p->歷率 - v, p->歷率) + 後合分;
     } else v = fmod(积 + p->歷應 + 後合分, p->歷率);
@@ -1050,7 +1050,7 @@ long 周天分於(int 年, 勘 k) {
     long n = 距算(年), v;
     if (k.消長每 == 0 || n == 0) return k.周天分;
     v = n / k.消長每;
-    return 年 < 曆元冬至年 ? k.周天分 - v : k.周天分 + v;
+    return 年 < 曆元 ? k.周天分 - v : k.周天分 + v;
 }
 
 /* 元史:23489-23493　推冬至赤道日度
@@ -1069,7 +1069,7 @@ long 周天分於(int 年, 勘 k) {
 double 冬至赤道日度(int 年, 勘 k, const char **宿, double *宿度) {
     long 积 = 中積(年, k), 周 = 周天分於(年, k), 余;
     double 度;
-    if (年 <= 曆元冬至年) 余 = (周 - (((积 - 周應) % 周 + 周) % 周)) % 周;
+    if (年 <= 曆元) 余 = (周 - (((积 - 周應) % 周 + 周) % 周)) % 周;
     else            余 = ((积 + 周應) % 周 + 周) % 周;
     度 = (double)余 / 日周;
     *宿 = 命宿於(度, 赤道宿度, 宿數, "虚", 6.0, 宿度);
