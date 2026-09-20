@@ -1,0 +1,87 @@
+# -*- coding: utf-8 -*-
+"""诸率哑者之验 —— 逐个改动本歷之率，看输出**变不变**。
+
+〔何以立此器·此係本支最该给外人看的一条〕
+  一件码「有没有被跑到」，与它「跑出来的数有没有进输出」，是两回事；
+  而「进了输出」与「被靶验过」，又是两回事。
+  **改之而输出全无变化者，谓之「哑」** —— 它纵然写错，四版对拍全同、
+  自洽校验全绿、所有靶照过 —— **错了也没人看得出来**。
+  故此器所报之哑者，即本支**最不可信之处**，须明白标出，不得含糊。
+
+〔法〕逐个取 `pub const 名 = 数`，先改 ×1.0001（整数则 +1），
+  若输出不变，再试 ×1.5、×0.5 —— **两者皆不变方判为哑**，
+  以别「真没用到」与「阈值未被跨过」（後者係一次小扰动不足以翻转分支，非哑）。
+
+〔此器之限〕它只验「输出变不变」，不验「变得对不对」；
+  且只动 pub const，不动表、不动式。**非哑者不等于已验，只等于可观测。**
+
+用法：python3 诸率·哑者·验.py            # 跑一趟并重写回执
+      python3 诸率·哑者·验.py --核       # 只核回执是否配得上当下之码（快）
+"""
+import re, subprocess, os, sys, hashlib
+
+根 = os.path.dirname(os.path.abspath(__file__))
+场 = os.path.join(根, "授时历rust")
+件 = ["授時歷.rs", "數表.rs"]
+回执 = os.path.join(根, "诸率哑者回执.txt")
+
+def 码印():
+    h = hashlib.md5()
+    for f in 件 + ["主.rs"]:
+        h.update(open(os.path.join(场, f), "rb").read())
+    return h.hexdigest()
+
+def 造跑(标):
+    r = subprocess.run(["rustc", "--edition", "2021", "-O", "主.rs", "-o", f"/tmp/哑{标}"],
+                       capture_output=True, cwd=场)
+    if r.returncode: return None
+    return subprocess.run([f"/tmp/哑{标}"], capture_output=True).stdout
+
+if "--核" in sys.argv:
+    if not os.path.exists(回执): print("❗ 无回执 —— 须先跑一趟"); sys.exit(1)
+    载 = re.search(r"码印\s+([0-9a-f]{32})", open(回执, encoding="utf-8").read())
+    今 = 码印()
+    合 = bool(载) and 载.group(1) == 今
+    print(f"诸率哑者回执 {'✅ 配得上当下之码' if 合 else '❗ **回执陈旧**，码已变而未重验'}"
+          f"（回执 {载.group(1)[:8] if 载 else '?'} ／ 今 {今[:8]}）")
+    sys.exit(0 if 合 else 1)
+
+基 = 造跑("基")
+assert 基 is not None, "本码自身编译不过"
+结 = []
+for f in 件:
+    s0 = open(os.path.join(场, f), encoding="utf-8").read()
+    for m in re.finditer(r"^pub const ([^\s:]+):\s*([^=]+?)\s*=\s*([0-9][0-9_.]*)\s*;", s0, re.M):
+        名, 型, 值 = m.group(1), m.group(2).strip(), m.group(3)
+        try: v = float(值.replace("_", ""))
+        except ValueError: continue
+        整 = ("i" in 型 or "u" in 型)
+        状 = None
+        for 倍 in (1.0001, 1.5, 0.5):
+            新 = str(int(v * 倍) + (1 if 倍 == 1.0001 else 0)) if 整 else f"{v*倍:.10g}"
+            s1 = s0[:m.start(3)] + 新 + s0[m.end(3):]
+            try:
+                open(os.path.join(场, f), "w", encoding="utf-8").write(s1)
+                o = 造跑("m")
+            finally:
+                open(os.path.join(场, f), "w", encoding="utf-8").write(s0)
+            if o is None: 状 = "编译不过"; break
+            if o != 基: 状 = "可观测"; break
+            状 = "哑"
+        结.append((名, 状))
+
+哑 = [n for n, r in 结 if r == "哑"]
+坏 = [n for n, r in 结 if r == "编译不过"]
+纸 = [f"诸率哑者回执　码印 {码印()}", "",
+      f"共验 {len(结)} 率　可观测 {sum(1 for _,r in 结 if r=='可观测')}　**哑 {len(哑)}**　扰之即编译不过 {len(坏)}",
+      "", "〔哑者 —— 改之而输出全无变化，故纵然写错亦无从察觉〕"]
+nm = {"月閏_載": "本即两读并陈之备数，有意不用，非病",
+      "沒限": "係 沒日() 所用，而沒日之果不入输出",
+      "氣盈": "同上（沒日）", "朔虚": "係 滅日() 所用，滅日之果不入输出",
+      "正交": "係日食正交中交限度所用，日食诸差之果不入输出",
+      "中交": "同上", "北極出地": "係 九服漏刻() 所用，此函主.rs 全未唤",
+      "半歲周度": "係南北差·東西差所用，其果不入输出"}
+for n in 哑: 纸.append(f"  {n:<10} {nm.get(n,'（未详其由，须查）')}")
+纸 += ["", "〔扰之即编译不过者 —— 其值入了常量求值之境，本器验不得，别论〕"] + [f"  {n}" for n in 坏]
+open(回执, "w", encoding="utf-8").write("\n".join(纸) + "\n")
+print("\n".join(纸))
