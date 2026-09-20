@@ -178,6 +178,39 @@ _m = re.search(r"行断所致（正本有据）(\d+)\S*\s*留疑 (\d+)", _o)
    f"夾注劈处皆行断所致（{_m.group(1) if _m else '?'} 处有据，留疑 {_m.group(2) if _m else '?'}）",
    _o.strip()[-400:])
 
+# ═══ 十五 · 四版皆编译得过、跑得动、对拍仍同 ════════════════════
+# 〔0920 栽一次·此条之由〕铺三行时，六处替换把函数收尾之「}」连同原文一并换掉，
+#   **rust 编译不过** —— 而前十四条无一条会编译代码，故坏码一路绿灯进了仓。
+#   （更坏的是：手上那行「❗输出有变」地已看见，仍往下落库。**看见红仍走，比没有红更险。**）
+#   此条一并堵三样：编译得过否 · 跑得动否 · 四版对拍 md5 仍同否。
+import tempfile as _tf, hashlib as _h
+_d = _tf.mkdtemp()
+_造 = [("c",    ["cc", "-std=c99", "-O2", "主.c", "授時歷.c", "數表.c", "-o", _d+"/歷c", "-lm"]),
+       ("cpp",  ["c++", "-std=c++17", "-O2", "授時歷.cpp", "-o", _d+"/歷x"]),
+       ("rust", ["rustc", "--edition", "2021", "-O", "主.rs", "-o", _d+"/歷r"])]
+_坏, _印 = [], {}
+for _v, _cmd in _造:
+    _r = subprocess.run(_cmd, capture_output=True, cwd=os.path.join(根, f"授时历{_v}"))
+    if _r.returncode:
+        _坏.append(f"{_v} **编译不过**：" + _r.stderr.decode("utf-8","replace").strip()[-160:])
+        continue
+    _b = _cmd[_cmd.index("-o")+1]
+    _q = subprocess.run([_b, "--对拍"], capture_output=True)
+    if _q.returncode:
+        _坏.append(f"{_v} 跑不动（退码 {_q.returncode}）"); continue
+    # 须与纸上所载之法逐字同：`--对拍 | sort | md5`（行各带其换行，全体一次取印）
+    _印[_v] = _h.md5(b"".join(sorted(_q.stdout.splitlines(keepends=True)))).hexdigest()
+if len(set(_印.values())) > 1:
+    _坏.append("三版对拍 md5 不一：" + "　".join(f"{k}={v[:8]}" for k, v in _印.items()))
+# 〔纸与码相扣〕靶不由本器自定，取自 说明·望天分支.md 所载之数 —— 纸改而码未改，或
+#   码改而纸未改，此条皆红。**此正是本器之本分。**
+_纸 = open(P("说明·望天分支.md"), encoding="utf-8").read()
+_靶 = re.findall(r"\b([0-9a-f]{32})\b", _纸)
+if _印 and _靶 and list(_印.values())[0] not in _靶:
+    _坏.append(f"对拍 md5 {list(_印.values())[0]} 不在 说明·望天分支.md 所载之列（纸载 {_靶[0][:8]}…）")
+记(not _坏, f"四版编译·实跑·对拍合纸（{'／'.join(sorted(_印))} md5 {list(_印.values())[0][:8] if _印 else '?'}）",
+   "；".join(_坏)[:400])
+
 # ═══ 报 ═══════════════════════════════════════════════════════
 W = "═" * 74
 print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
