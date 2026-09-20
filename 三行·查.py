@@ -103,11 +103,25 @@ def 查(路, 前):
 引数 = re.compile(r"([\u4e00-\u9fff]{2,4})\s*[＝=]\s*(?:(约|≈)\s*)?"
                   r"([0-9][0-9,._]*)\s*(…|\.\.\.)?\s*(分|日|度)?")
 
+# 〔py 之元组赋值·0920 又栽一次〕py 作 `歲實, 朔實 = 3652425, 295305.93`，
+#   单名之式读不得，遂 py 之白话引数验出 **零处而仍报绿** ——
+#   **与前次「一回歸年 ＝ …」同病：未验与已验，外观相同。**
+#   故 py 另取元组之形；并立下方「各版引数之数须同」一闸，专防此类静默之洞。
+元组式 = re.compile(r"^([\u4e00-\u9fff_, ]+?)\s*=\s*([0-9][0-9_.,\s]*?)\s*(?:#|$)", re.M)
+
 def 诸率(版):
     d = {}
     for f in 源[版]:
         q = os.path.join(根, f"授时历{版}", f)
         if not os.path.exists(q): continue
+        if 版 == "py":
+            for 名s, 值s in 元组式.findall(open(q, encoding="utf-8").read()):
+                ns = [x.strip() for x in 名s.split(",") if x.strip()]
+                vs = [x.strip() for x in 值s.split(",") if x.strip()]
+                if len(ns) != len(vs): continue
+                for n, v in zip(ns, vs):
+                    try: d.setdefault(n, float(v.replace("_", "")))
+                    except ValueError: pass
         for 名, 值 in 率式[版].findall(open(q, encoding="utf-8").read()):
             值 = 值.replace("_", "").strip()
             if not 算式.match(值): continue
@@ -139,6 +153,9 @@ def 验数(版, 条):
 def 采(路, 前):
     原式 = re.compile(re.escape(前) + r"〔原\s*(?:([^\s:：]+)[:：])?(\d+)〕(.+)$")
     白式 = re.compile(re.escape(前) + r"〔白〕(.*)$")
+    # 〔约定·三行块以空行收尾〕〔白〕之续行係缩进之注行，空行即止。
+    #   〔0920 栽一次〕镜入 py 时块紧挨其原有之注，续行遂把无关之〔勘〕注一并吞了，
+    #   四版同文之闸当场报「白话不一」—— **闸没错，是摆放之法未立**。故立此约定。
     续式 = re.compile(re.escape(前) + r"\s{2,}(\S.*)$")
     行 = open(路, encoding="utf-8").read().split("\n")
     出, i = [], 0
@@ -202,12 +219,35 @@ for 版 in 版列:
 总病 += _db
 print(f"  白话引数 {_dn:3} 处　{'✅ 皆合本码诸率' if not _db else f'❗{len(_db)}'}")
 
+# 〔闸·各版引数之数须同〕白话四版逐字相同，故其中可验之数亦应一样多。
+#   某版验得少，**不是那版的白话干净，是那版的取数器没读到** ——
+#   静默之洞与已验，外观全同，此闸专断其别。
+#   〔须按共有之块逐块比，不可按总数比〕铺设之期各版块数不等，比总数必误报（0920 即误报一次）。
+_块数 = {}
+for 版 in 版列:
+    _率 = 诸率(版)
+    for f in 源[版]:
+        _q = os.path.join(根, f"授时历{版}", f)
+        if not os.path.exists(_q): continue
+        for 号, 原, 白 in 采(_q, 标[版]):
+            _n = sum(1 for 名, _a, _b, _c, _d in 引数.findall(白) if 名 in _率)
+            _块数.setdefault((号, 净(原)), {})[版] = _n
+_洞 = [f"〔原 {k[0]}〕各版验得之数不等（" + "　".join(f"{v}={n}" for v, n in sorted(d.items()))
+       + "）—— **白话同文而验数不同，必是某版取数器有洞**"
+       for k, d in sorted(_块数.items()) if len(d) > 1 and len(set(d.values())) > 1]
+总病 += _洞
+if _洞: print(f"  ❗ 取数器有洞 {len(_洞)} 处")
+
 if len(版列) > 1:
     n, bs, 未 = 同文(版列)
     总病 += bs
-    齐 = n - len(未)
-    print(f"  四版同文 {n:3} 条　已齐 {齐}　待镜 {len(未)}　"
-          f"{'✅ 凡四版共有者逐字同' if not bs else f'❗不一 {len(bs)}'}")
-    if 未: print(f"       ⏳ 待镜（非病，係进度）：{len(未)} 条，首条 {未[0][:46]}…")
+    # 〔进度之显·须逐版列数〕只报「已齐／待镜」则铺设全程皆「已齐 0」，读不出进展。
+    册2 = {}
+    for 版 in 版列:
+        for f in 源[版]:
+            _q = os.path.join(根, f"授时历{版}", f)
+            if os.path.exists(_q): 册2[版] = 册2.get(版, 0) + len(采(_q, 标[版]))
+    print(f"  四版同文 {n:3} 块　" + "　".join(f"{v} {册2.get(v,0)}" for v in 版列)
+          + f"　{'✅ 凡二版以上共有者逐字同' if not bs else f'❗不一 {len(bs)}'}")
 for b in 总病: print("   ", b)
 sys.exit(1 if 总病 else 0)
