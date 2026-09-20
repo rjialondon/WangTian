@@ -53,8 +53,9 @@ extern const double 限數, 限分, 太陽每限行;
 extern const double 轉定度[28];
 
 /* ── 勘檔 ── 默认「原文」 */
-typedef struct { long 周天分; int 消長每; } 勘;   /* 消長每 ＝ 0 谓不用消長 */
-extern const 勘 原文, 新勘, 無消長;
+typedef struct { long 周天分; int 消長每; int 消長每下; } 勘;  /* 消長每 ＝ 0 谓不用消長 */
+extern const 勘 原文, 新勘, 無消長, 分向;   /* 分向：上推从郭·下算从勘，本观所造，详見 授時歷.c */
+int 消長每於(int 年, 勘 k);
 
 /* ── 步氣朔 ── */
 long   距算(int 年);
