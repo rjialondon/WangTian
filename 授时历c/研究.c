@@ -165,7 +165,7 @@ static void 尺之变(void) {
 /* ── 四 · 測之極 ── */
 static void 測之極(void) {
     const double 元尺 = 31.6;
-    double ε = 23.9030 * 360 / 週天度, φ = 40.95 * 360 / 週天度, T = 365.2425;
+    double ε = 23.9030 * 360 / 周天度, φ = 40.95 * 360 / 周天度, T = 365.2425;
     double 表高 = 40 * 元尺 / 100, 天頂距, 影长, 分位, 釐位, 毫位;
     int i; static const double t表[6] = {10,20,30,45,60,90};
     static const double s表[7] = {1,2,5,10,30,60,90};

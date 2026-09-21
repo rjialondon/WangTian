@@ -128,8 +128,8 @@
 # ══════════════════════════════════════════════════════════
 if __name__ == "__main__":
     import math
-    週天度 = 365.2575
-    def 古度(x): return x * 360.0 / 週天度      # 授時歷度 → 今度
+    周天度 = 365.2575
+    def 古度(x): return x * 360.0 / 周天度      # 授時歷度 → 今度
     W = "═" * 70
     print(W); print(" 元史二表 · 外校本自检"); print(W)
     过 = []
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     for n in (1, 10, 30, 45, 60, 80, 91):
         λ = 古度(n)
         α = math.degrees(math.atan(math.tan(math.radians(λ)) / math.cos(math.radians(ε))))
-        α古 = α * 週天度 / 360.0
+        α古 = α * 周天度 / 360.0
         d = 赤道積度[n] - α古; 最大差 = max(最大差, abs(d))
         print(f"   {n:>6}{赤道積度[n]:>11.4f}{α古:>11.4f}{d:>+9.4f}")
     print(f"   ⇒ 最大差 {最大差:.4f}度。两端小中间大，系平滑之系统差，")
@@ -199,7 +199,7 @@ if __name__ == "__main__":
     for n in (0, 20, 45, 70, 91):
         λ = 古度(n) + 90.0                      # 自冬至起算，至點為 λ＝90°
         δ = math.degrees(math.asin(math.sin(math.radians(ε)) * math.sin(math.radians(λ))))
-        δ古 = δ * 週天度 / 360.0
+        δ古 = δ * 周天度 / 360.0
         d = 內外度[n] - δ古; m = max(m, abs(d))
         print(f"   {n:>6}{內外度[n]:>11.4f}{δ古:>11.4f}{d:>+9.4f}")
     print(f"   ⇒ 最大差 {m:.4f}度（同上，系近似式固有精度）"); 过.append(m < 0.25)

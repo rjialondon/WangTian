@@ -21,14 +21,28 @@
 import re, subprocess, os, sys, hashlib
 
 根 = os.path.dirname(os.path.abspath(__file__))
-场 = os.path.join(根, "授时历rust")
+源场 = os.path.join(根, "授时历rust")
 件 = ["授時歷.rs", "數表.rs"]
+
+# 〔0921 正一隐患〕此器之法係**逐率改数、重编、看输出变不变**。
+#   旧法之「场」即**真源**（授时历rust 本身），改写而後以 try/finally 还原 ——
+#   寻常之失固可保，而**保不了进程被杀**（机器睡·编译卡死·外力终止）：
+#   一旦半途而止，**源即留在扰动态**，而其扰动係逐字改数 ——
+#   **一个被改错的率留在源里，比什么都难查**（它不报错、不崩、只是算错）。
+#   〔何以今日方见〕0921 改週为周之後逐件核比，忽见 rust 之 半歲周 由 1826212.5
+#   变作 1826395.121，一惊；追之乃知係本器正跑而读了其扰动之一瞬。
+#   **码本身无恙，而隐患是真的。**
+#   今改：整器在**副本**上跑，真源一字不碰。副本置于临时之地，跑毕自去。
+import shutil, tempfile
+_临 = tempfile.mkdtemp(prefix="哑者·")
+场 = os.path.join(_临, "授时历rust")
+shutil.copytree(源场, 场)
 回执 = os.path.join(根, "诸率哑者回执.txt")
 
 def 码印():
     h = hashlib.md5()
     for f in 件 + ["主.rs"]:
-        h.update(open(os.path.join(场, f), "rb").read())
+        h.update(open(os.path.join(源场, f), "rb").read())   # 〔码印取**真源**，非副本〕
     return h.hexdigest()
 
 def 造跑(标):
@@ -92,4 +106,5 @@ nm = {"月閏_載": "本即两读并陈之备数，有意不用，非病",
 for n in 哑: 纸.append(f"  {n:<10} {nm.get(n,'（未详其由，须查）')}")
 纸 += ["", "〔扰之即编译不过者 —— 其值入了常量求值之境，本器验不得，别论〕"] + [f"  {n}" for n in 坏]
 open(回执, "w", encoding="utf-8").write("\n".join(纸) + "\n")
+shutil.rmtree(_临, ignore_errors=True)      # 副本自去；纵不去亦在临时之地，不污真源
 print("\n".join(纸))
