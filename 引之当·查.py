@@ -51,11 +51,16 @@ for l in open(os.path.join(根, "歷經·术码对照.tsv"), encoding="utf-8"):
     #   今改：一函系其**诸术**，引落其任一术段之内即为当。
     for n in fs: 函之术.setdefault(n, []).append((名, 段[0], 段[1]))
 
-标 = {"rust": ("授时历rust/授時歷.rs", "//", r"^pub fn ([一-鿿\w]+)\s*[(<]")}
+# 〔0922 四版〕本器旧只识 rust。〔原〕今四版皆有，而**只查一版之器，照不出另三版之病**——
+#   0922 实证：cpp 之 `冬至赤道日度` 身内杵着一块〔原 23781〕（那是 月離赤道正交宿度 之文），
+#   而 五层·查 只问「此函有没有〔原〕」，见有即过 —— 遂三日无人知。
+#   **「有」和「对」是两个问题，须两个器各问一遍。**
+#   今函之定位归 函之位.py（四语共用），本器遂四版通行。
+import 函之位 as 位器
 
 版 = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "rust"
-路, 符, 头 = 标[版]
-L = open(os.path.join(根, 路), encoding="utf-8").read().split("\n")
+路, 符 = 位器._版表[版][1], 位器._版表[版][2]
+L, _位, _符, _落 = 位器.函之位(版)
 
 # 〔免表〕段外而**已经人查、判为当**者，各书其由。免者只免其列，不免其记。
 #   〔承前术之文〕元史诸术相承：後术用前术所定之量而不复定义，
@@ -65,11 +70,44 @@ L = open(os.path.join(根, 路), encoding="utf-8").read().split("\n")
                        "「加氣應為通積」）；码须于此算出通積，故挂前术之句。承前术之文，非引错。",
 }
 当, 不当, 无术, 他书, 免过, 无术目 = 0, [], 0, 0, 0, []
+# 〔行 → 其函〕四版之注落处不同（rust 在函身之内，py/cpp/c 在函之上，见 函之位），
+#   故不可一法通之。今立二则：
+#     ① 行在某函之**身内** —— 归其身（最内者）。
+#     ② 行在诸身之**外**（即函上之注） —— 归其**下**之函。
+#   〔0922 自劾·一改即错〕初改时图省事，一律以「起 − 24」作上溯之窗，
+#     而 `_属` 取其最内者 —— 於是**上一函尾部之注全被算给了下一函**：
+#     rust 之段外由 0 暴涨至 191。**幸而 rust 已验为 0，一跑即知改错。**
+#     —— 手上有一版已知为真之答案，是改器时最便宜的护栏。
+_身 = []
+for _名, _诸 in _位.items():
+    for _起, _单 in _诸:
+        if 版 == "py":
+            _j = _起 + 1
+            while _j < len(L) and (not L[_j].strip() or L[_j][:1] in " \t"): _j += 1
+        elif _单:
+            _j = _起 + 1
+        else:
+            _d, _j, _开 = 0, _起, False
+            while _j < len(L):
+                _t = re.sub(re.escape(符) + r".*", "", L[_j]); _d += _t.count("{") - _t.count("}")
+                if "{" in _t: _开 = True
+                if _开 and _d <= 0: break
+                _j += 1
+            _j += 1
+        _身.append((_起, _j, _名))
+_身.sort()
+_首 = sorted((a, n) for a, b, n in _身)
+def _属(i):
+    c = [(a, b, n) for a, b, n in _身 if a <= i < b]
+    if c: return c[-1][2]                      # ① 身内，取最内
+    nx = [n for a, n in _首 if a > i]           # ② 身外之注，归其下之函
+    return nx[0] if nx else None
+
 函, 术位 = None, None
 for i, x in enumerate(L):
-    m = re.match(头, x)
-    if m:
-        函 = m.group(1); 术位 = 函之术.get(函); continue  # 术位 ＝ [(术名,首,末)…]
+    _f = _属(i)
+    if _f != 函:
+        函 = _f; 术位 = 函之术.get(函) if 函 else None
     g = re.search(re.escape(符) + r"〔原\s*(?:([^\s:：]+)[:：])?(\d+)〕(.{0,30})", x.lstrip())
     if not g or 函 is None: continue
     # 〔只问元史之引〕挂明史等他书者，其行号非元史之轴，此器无从比，略之。
@@ -97,21 +135,105 @@ for i, x in enumerate(L):
   "差之加減": "其函首所述係南北差・東西差**加減号之出处**（23941-23948／23953-23957），"
               "非本函之术锚（本函之术係 求日食正交中交限度 23958）。故不以术段律之。",
 }
+
+# 〔函首之标·四语四形〕rust 之函首注作 `///`，cpp/c 作 `//`／`/* … */`，py 作 docstring。
+#   故不以某一形之正则求之，而**自函之首行上溯诸注**（py 更兼看其 docstring）。
+def _函首之标(L, 版, 符, 起):
+    """函首人手所书之注中，其「元史:A-B」之标。
+
+    〔标在注块之**最上一行**〕四版之函首注皆作「元史:A-B　术名」起首，其下方是
+      术文之引与案语；而案语之中亦常提别处之行号（如「今实跑…与元史:22546 所载」）。
+      故须取**最上**之一标，非最近之一标。
+      〔0922 自劾〕改四版时图省事改成「取最近」，rust 当场由 0 坏变 13 坏 ——
+      **手上有一版已验为真之答案，是改器时最便宜的护栏。**
+
+    〔上溯须遇章标即止〕rust 之函首注（`///`）之上**紧挨着章之标**且其间无空行：
+      `// ═══ 八 · 步五星第七（元史:24016-24299）═══`
+      旧器靠 rust 独有之 `///` 把二者分开，四版无此便，故改以**章标之形**断之。
+
+    〔须跳器生之块〕py/cpp/c 之〔經〕〔式〕落函之上（见 函之位），紧贴函首。
+      若不跳之，所取之标便是 `〔經 元史:23488〕` —— 那是器按术名挂的，**必然对**，
+      於是第二问成了自问自答，第三问（其块只标一行）径成空。
+      〔0922 实证〕不跳则 cpp／c 之问三「合 0 · 不合 0」——
+      **一条空过的闸，最像绿灯。**
+    """
+    def _器生(t):
+        return (t.startswith((符 + "〔經", 符 + "〔式〕", 符 + "〔原", 符 + "〔白〕"))
+                or t.startswith(符 + "　　") or t.startswith(符 + "       〔域〕")
+                or t.startswith(符 + "  〔式之源") or t.startswith(符 + "      "))
+    def _章标(t):
+        return "═" in t or t.lstrip("/#* ").startswith("──")
+    行 = []
+    j = 起 - 1
+    while j >= 0:
+        t = L[j].strip()
+        if _章标(t): break
+        if t.startswith(("//", "#", "*", "/*")) or t.endswith("*/"):
+            if not _器生(t): 行.append(t)          # 行 ＝ 自近而远
+            j -= 1
+        elif not t and 行: break
+        elif not t: j -= 1
+        else: break
+    下 = []
+    if 版 == "py":                                 # py 之标在 docstring，在 def 之下
+        # 〔0922 补一漏·单行之 docstring〕初法「见行末之 \"\"\" 则止」，而于**首行**不判
+        #   （恐其係起首之三引号）。遇 `"""一句话。"""` 一行成之者遂不止，
+        #   一路扫进函身，把身内之〔原 23924〕当成了函首之标 —— `交食` 因此报坏。
+        #   **一条「怕误判而特地放过首行」的例外，自己成了漏。**
+        #   今改：数其三引号之个数 —— 首行有其二者，即一行成之。
+        k = 起 + 1
+        while k < len(L) and not L[k].strip(): k += 1
+        if k < len(L):
+            t = L[k].strip()
+            引 = '"""' if t.startswith('"""') else ("'''" if t.startswith("'''") else None)
+            if 引:
+                下.append(t)
+                if t.count(引) < 2:                # 非一行成之者，续收至其闭
+                    k += 1
+                    while k < len(L):
+                        下.append(L[k].strip())
+                        if 引 in L[k]: break
+                        k += 1
+    def 取(行列):
+        """行列自首至末。自**第一个带标之行**起，收其连续数行之标 —— 返其全。
+
+        〔何以返全而非返一〕cpp／c 用**一条群注管数函**：
+          `// 元史:23741-23749　推定朔弦望加時日月宿度／23750-23755　推定朔弦望加時赤道月度`
+          `// 23784-23789　求正交後赤道宿積度入初末限／23803-23807　求每交月離白道積度及宿次`
+          —— 一注列四术，而 rust 係逐函一注。若只取其首标，此群注之下诸函尽判为坏。
+          **不是它们标错，是两版的注法本不同。**
+        〔何以只收其连续之数行〕注之下文（案语）中常提别处之行号
+          （「今实跑…与元史:22546 所载分毫不差」）；那不是此函之标。
+          **标在注之头几行，案语在其後** —— 以「连续」断之。
+        """
+        出, 见 = [], False
+        for t in 行列:
+            gs = list(re.finditer(r"元史:(\d+)(?:-(\d+))?|(?<![\d:])(\d{5})-(\d{5})", t))
+            if not gs:
+                if 见: break
+                continue
+            见 = True
+            for g in gs:
+                a = g.group(1) or g.group(3); b = g.group(2) or g.group(4) or a
+                出.append((int(a), int(b)))
+        return 出 or None
+    return 取(下) or 取(list(reversed(行)))          # 上溯所得反转 ＝ 自远而近 ＝ 自上而下
+
 首合, 首坏, 首无标 = 0, [], []
-_函 = None
-for i, x in enumerate(L):
-    m = re.match(头, x)
-    if not m: continue
-    f = m.group(1)
+_标之界 = {}
+for f, 诸 in _位.items():
     if f not in 函之术: continue
-    j, 标 = i - 1, None
-    while j >= 0 and L[j].startswith(符 * (3 if 符 == "/" else 1) if False else "///"):
-        gg = re.search(r"元史:(\d+)(?:-(\d+))?", L[j])
-        if gg: 标 = int(gg.group(1))
-        j -= 1
+    起, _单, _由 = 位器.择术函(L, 诸)
+    if 起 is None: continue
+    i = 起
+    界 = _函首之标(L, 版, 符, 起)
+    _标之界[f] = (i, 界)
+for f, (i, 界) in sorted(_标之界.items()):
     if f in 首免: continue
-    if 标 is None: 首无标.append(f); continue
-    if any(a <= 标 <= b for _, a, b in 函之术[f]): 首合 += 1
+    if not 界: 首无标.append(f); continue
+    标 = 界[0][0]
+    # 〔群注列数术者，合其一即为当〕
+    if any(a <= x <= b for _, a, b in 函之术[f] for x, _y in 界): 首合 += 1
     else:
         其 = next((f"{n}〔{a}〕" for a, n, b in 术列 if a <= 标 <= b), "?")
         首坏.append((i + 1, f, 标, 其, "／".join(f"{n}〔{a}-{b}〕" for n, a, b in 函之术[f])))
@@ -149,17 +271,13 @@ if 无术目:
   "徑求合伏定日": "标 24268-24272 者，**夾注「徑求五星合伏定日」之所在**，非全术之界。",
 }
 界合, 界坏 = 0, []
-for i, x in enumerate(L):
-    m = re.match(头, x)
-    if not m: continue
-    f = m.group(1)
-    if f not in 函之术 or f in 界免: continue
-    j, 界 = i - 1, None
-    while j >= 0 and L[j].startswith("///"):
-        gg = re.search(r"元史:(\d+)-(\d+)", L[j])
-        if gg: 界 = (int(gg.group(1)), int(gg.group(2)))
-        j -= 1
-    if 界 is None: continue
+for f, (i, 界) in sorted(_标之界.items()):
+    if f in 界免 or not 界: continue
+    甲0 = min(a for _, a, _ in 函之术[f]); 乙0 = max(b for _, _, b in 函之术[f])
+    # 群注所列诸界之中，取**落在本术之内者**验之；一个都不沾者归第二问，此处不复问
+    诸 = [(a, b) for a, b in 界 if a != b and not (b < 甲0 or a > 乙0)]
+    if not 诸: continue
+    界 = max(诸, key=lambda x: x[1] - x[0])
     甲 = min(a for _, a, _ in 函之术[f]); 乙 = max(b for _, _, b in 函之术[f])
     if 甲 <= 界[0] and 界[1] <= 乙: 界合 += 1
     else:
