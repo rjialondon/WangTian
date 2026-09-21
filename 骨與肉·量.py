@@ -45,6 +45,16 @@ def 可推(生):
             if any(v is not None and abs(A - v) <= eps * max(1, abs(A))
                    for B in 池 for C in 池
                    for v in (B + C, B - C, B * C, B / C if C else None)):
+                得[a] = A; 新 = True; continue
+            # 〔0921 補一形·去其整日〕元史诸率多以「分」记，而其率常取「不满一日之餘」
+            #   或「补足一日之数」—— 此係**模**，非加减乘除所能致（其式三项：X − n×日周）。
+            #   故补二形：A ＝ X mod 日周 · A ＝ 日周 − (X mod 日周)。
+            #   〔实证〕沒限 ＝ 日周 − (氣策 mod 日周) ＝ 7815.625 ✅
+            #           朔虚 ＝ 日周 − (朔實 mod 日周) ＝ 4694.07  ✅ 皆恰合至末位。
+            日 = 率.get("日周")
+            if 日 and any(abs(A - v) <= eps * max(1, abs(A))
+                          for X in 池 if X > 0
+                          for v in (X % 日, 日 - (X % 日))):
                 得[a] = A; 新 = True
         if not 新: break
     return set(得)
@@ -74,13 +84,19 @@ def 肉():
 ]
 
 def 源印():
-    """诸率之值 ＋ 各表之长 —— 骨肉之量全由此二者定，故以其印代之。
+    """诸率之值 ＋ 各表之长 ＋ **本器之源** —— 骨肉之量由此三者定，故以其印代之。
        〔何以立此〕重跑贪心求最小生成集须两分钟余，而内查当随时可跑；
-       故内查只核**源未动**，源一动则此条转红，令人重跑。"""
+       故内查只核**源未动**，源一动则此条转红，令人重跑。
+
+       〔0921 補本器之源入印·所以然〕初版只盖「诸率之值 ＋ 各表之长」，
+         **不盖本器自身** —— 是日补「去其整日」一形（模），骨由 12 变 10，
+         而源印纹丝不动，内查照旧全绿。**印不盖器，则改器无痕。**
+         今以本文件之 md5 一并入印：改其算法，印即变，内查即红。"""
     import hashlib
     h = hashlib.md5()
     for k in sorted(率): h.update(f"{k}={率[k]!r};".encode())
     for 名, n in 肉(): h.update(f"{名}:{n};".encode())
+    h.update("|器|".encode()); h.update(open(os.path.abspath(__file__), "rb").read())
     return h.hexdigest()
 
 if __name__ == "__main__":
@@ -95,7 +111,7 @@ if __name__ == "__main__":
         sys.exit(0 if 合 else 1)
     生 = 骨(); 表 = 肉(); 共 = sum(n for _, n in 表)
     print("骨與肉·量 ── 授時歷之中，多少是结构，多少是实测")
-    print(f"  源印 {源印()}　〔诸率之值 ＋ 各表之长 —— 此二者未动则骨肉之量不变〕\n")
+    print(f"  源印 {源印()}　〔诸率之值 ＋ 各表之长 ＋ 本器之源 —— 此三者未动则骨肉之量不变〕\n")
     print(f"  〔骨〕三十七率之中，**必须实测给定者 {len(生)} 个**，其余 {len(率)-len(生)} 个由之必然推出：")
     for i, k in enumerate(生, 1): print(f"     {i:>2}. {k:<10}{率[k]:>16,.4f}")
     print(f"\n  〔肉〕随身之实测表 **{len(表)} 张，共 {共} 项**：")
