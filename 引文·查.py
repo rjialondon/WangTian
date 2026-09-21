@@ -120,7 +120,9 @@ for v, p in 版.items():
             诸锚 = [(x.group(1), int(x.group(2))) for x in ms]
             if 今字.search(s):
                 已免 += 1; 免录.append((v, 首, 书, n, s[:40], "白话加引号")); continue
-            _免 = next((k for k in 免文 if k in s), None)
+            # 〔比时去其 ** 〕免之键或带强调之 **，而所引之文未必有；故去之而後比。
+            _裸 = s.replace("*", "")
+            _免 = next((k for k in 免文 if k in s or k.replace("*", "") in _裸), None)
             if _免:
                 已免 += 1; 免录.append((v, 首, 书, n, s[:40], _免)); continue
             段 = [re.sub(去, "", x) for x in s.split("…") if re.sub(去, "", x)]
