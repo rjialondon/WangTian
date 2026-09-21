@@ -45,10 +45,20 @@ for i, x in enumerate(L):
         汉 = {"0":"〇","1":"一","2":"二","3":"三","4":"四","5":"五",
               "6":"六","7":"七","8":"八","9":"九"}
         逐 = "".join(汉.get(c, c) for c in 核 if c.isdigit())
-        十 = ""
-        if 核.isdigit() and len(核) == 2:
-            十 = (汉[核[0]] + "十" + (汉[核[1]] if 核[1] != "0" else ""))
-        if 核 in 邻 or v in 邻 or 逐 in 邻 or (十 and 十 in 邻):
+        def 位读(t):
+            """一至四位之汉数正写：478 → 四百七十八 · 5740 → 五千七百四十 · 18 → 一十八。
+            〔何以要这一步〕古文书数用位读（「如四百七十八而一」「五千七百四十」），
+              而注既引其文，器若只会逐字读（四七八）即认不得，遂误报无据。
+              **教器读古文之数，胜于改注之文去迁就器。**"""
+            if not t.isdigit() or not (1 <= len(t) <= 4): return ""
+            单 = ["", "十", "百", "千"]; o = ""
+            for i, c in enumerate(t):
+                位 = len(t) - 1 - i
+                if c == "0": continue
+                o += 汉[c] + 单[位]
+            return o
+        位 = 位读(核)
+        if 核 in 邻 or v in 邻 or 逐 in 邻 or (位 and 位 in 邻):
             有据 += 1
         else: 无据.append((i + 1, v, x.strip()[:52]))
 
