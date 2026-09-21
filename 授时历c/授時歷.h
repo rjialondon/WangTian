@@ -38,7 +38,7 @@ extern const double 土王策;
 
 /* ── 步日躔第三（元史:23444-23452）── */
 extern const long 周天分;
-extern const double 週天度, 半歲周, 半歲周度, 象限;
+extern const double 週天度, 半歲周, 半歲周日, 半周天, 象限;
 extern const double 盈初縮末限, 縮初盈末限;
 typedef struct { double 立差, 平差, 定差; } 三次差;
 extern const 三次差 盈, 縮;

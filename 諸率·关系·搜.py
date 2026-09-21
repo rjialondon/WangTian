@@ -36,7 +36,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     歷 = U.module_from_spec(_sp); _sp.loader.exec_module(歷)
 
 率名 = """日周 紀法 歲實 朔實 氣策 弦策 土王策 旬周 氣應 閏應 周天分 週天度 半歲周
-半歲周度 象限 盈初縮末限 縮初盈末限 辰法 半辰法 刻法 氣盈 朔虚 沒限 轉終分 轉中 轉應
+半歲周日 半周天 象限 盈初縮末限 縮初盈末限 辰法 半辰法 刻法 氣盈 朔虚 沒限 轉終分 轉中 轉應
 交終分 交中分 交應 交差 交望 恒星日度 半周天度 半日周 昏明 月平行 歲差""".split()
 率 = {n: float(getattr(歷, n)) for n in 率名 if isinstance(getattr(歷, n, None), (int, float))}
 
