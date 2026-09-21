@@ -93,7 +93,8 @@ void   命宿(double 积, char *出);
 
 /* ── 步中星第五（元史:23856-23892）── */
 extern const double 北極出地, 冬至去極, 夏至去極, 冬至晝, 夏至晝;
-extern const double 昏明, 恒星日度, 半周天度, 半日周;
+extern const double 昏明, 恒星日度, 半日周;
+extern const double 半恒星日度, 半周天;
 double 入限(double 黃道積度, int *外);
 double 去極度(double 黃道積度, double *δ, int *外);
 double 半晝夜分(double 黃道積度);

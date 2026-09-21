@@ -35,7 +35,15 @@ def 造跑(标):
     r = subprocess.run(["rustc", "--edition", "2021", "-O", "主.rs", "-o", f"/tmp/哑{标}"],
                        capture_output=True, cwd=场)
     if r.returncode: return None
-    return subprocess.run([f"/tmp/哑{标}"], capture_output=True).stdout
+    # 〔0921 正一误〕旧法只跑**默认输出**，而四版对拍所比者係 `--对拍` 之 TSV ——
+    #   二者不是同一张纸。於是 半歲周度 被判为「哑」（谓改之输出零变化），
+    #   而实测改之一数，**対拍差九十八行**。
+    #   「哑」之判本为告诫读者「此率纵然写错亦无从察觉」—— 判错了方向，
+    #   等于给一个其实受验之率发了张「无人看管」的条子。**今二路并跑、并比。**
+    甲 = subprocess.run([f"/tmp/哑{标}"], capture_output=True).stdout
+    乙 = subprocess.run([f"/tmp/哑{标}", "--对拍"], capture_output=True).stdout
+    丙 = subprocess.run([f"/tmp/哑{标}", "--補拍"], capture_output=True).stdout
+    return 甲 + b"\n--II--\n" + 乙 + b"\n--III--\n" + 丙
 
 if "--核" in sys.argv:
     if not os.path.exists(回执): print("❗ 无回执 —— 须先跑一趟"); sys.exit(1)
