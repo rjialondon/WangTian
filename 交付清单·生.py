@@ -14,7 +14,7 @@
 
 用法：python3 交付清单·生.py > 交付清单.md
 """
-import re, os, sys, collections
+import sys, re, os, sys, collections
 
 根 = os.path.dirname(os.path.abspath(__file__))
 def 读(f): return open(os.path.join(根, f), encoding="utf-8").read()
@@ -112,6 +112,12 @@ if __name__ == "__main__":
     o.append(f"| 式之总数 | **{sum(式行.values())}** |")
     o.append(f"| 三行块（四版各） | " + "　".join(f"{v} {sum(块[v].values())}" for v in 版件) + " |")
     o.append(f"| 点校层校记 | {sum(校行.values())} |")
+    # 〔0921〕〔原〕一层之校括「原字（＊校字）」—— 本观所加之校，与上条（点校层校记）非一物：
+    #   彼係正本点校之记，此係**本观读正本而出之校**。二者分列，勿混。
+    import subprocess as _sp
+    _r = _sp.run([sys.executable, os.path.join(根, "校字·查.py")], capture_output=True, cwd=根)
+    _m = re.search(r"校凡 \*\*(\d+)\*\*", _r.stdout.decode("utf-8", "replace"))
+    if _m: o.append(f"| **〔原〕之校括**（原字（＊校字）·本观所出） | {_m.group(1)} |")
 
     缺式 = [(章, 行, 名) for 章, 行, 名, _ in 术 if not 式行.get(str(行), 0)]
     缺块 = [(章, 行, 名) for 章, 行, 名, _ in 术 if not any(块[v].get(str(行), 0) for v in 版件)]

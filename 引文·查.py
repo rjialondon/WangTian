@@ -30,7 +30,11 @@ import os, re, sys
 版 = {"py": "授时历py/授時歷七章.py", "cpp": "授时历cpp/授時歷.hpp",
       "c": "授时历c/授時歷.c", "rust": "授时历rust/授時歷.rs"}
 前窗, 後窗 = 2, 20          # 引文之首可在锚前（硬换行之故），故窗向前放二行
+# 〔校注之括〕**原字（＊校字）** —— 整组剥去而後比，见 三行·查 之注。
+校括 = re.compile(r"（\s*＊[^）]*）")
 去 = re.compile(r"[\s，。、；：？！（）()「」『』·—\-*＊〔〕\[\]]")
+_去旧 = 去.sub
+def _去(_r, t): return 去.sub("", 校括.sub("", t))
 
 # ── 免·须书其由 ────────────────────────────────────────────────
 #   一条免即是一条判断，必留名并书其由。不得以「忽略」了之。
@@ -74,12 +78,12 @@ def 读(p):
 正 = {}
 for 书, p in 阁.items():
     t = 读(p)
-    正[书] = (t.split("\n"), re.sub(去, "", t))
+    正[书] = (t.split("\n"), _去(去, t))
 
 def 窗(书, n):
     L = 正[书][0]
     a = max(0, n - 1 - 前窗); b = min(len(L), n - 1 + 後窗)
-    return re.sub(去, "", "".join(L[a:b]))
+    return _去(去, "".join(L[a:b]))
 
 def 注块(行, 版名):
     """取注块：连续之注行为一块。返 [(首行号, 块文)]。"""
@@ -125,7 +129,7 @@ for v, p in 版.items():
             _免 = next((k for k in 免文 if k in s or k.replace("*", "") in _裸), None)
             if _免:
                 已免 += 1; 免录.append((v, 首, 书, n, s[:40], _免)); continue
-            段 = [re.sub(去, "", x) for x in s.split("…") if re.sub(去, "", x)]
+            段 = [_去(去, x) for x in s.split("…") if _去(去, x)]
             def 试(书2, n2):
                 W = 窗(书2, n2); 位 = 0
                 for x in 段:
@@ -152,7 +156,7 @@ for v, p in 版.items():
                     j = 正[书][1].find(段[0]); 真 = None
                     acc = 0
                     for idx, l in enumerate(正[书][0], 1):
-                        acc2 = acc + len(re.sub(去, "", l))
+                        acc2 = acc + len(_去(去, l))
                         if acc <= j < acc2: 真 = idx; break
                         acc = acc2
                     类 = f"锚错行（真在 {书}:{真}）"
