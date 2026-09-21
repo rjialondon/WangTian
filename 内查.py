@@ -451,13 +451,28 @@ else:
 #   **式在 歷經·式.tsv 一件之中，不在码内**。今立 式·插.py 补之。
 #   **式之源仍只一处（TSV）**，码中之式由器所生；故二处永不相歧 —— 此条验之。
 _插, _err = 跑("式·插.py", "--rust", "--示")
-_今 = [l for l in 读(P("授时历rust/授時歷.rs")).split("\n") if "〔式〕" in l]
+_rs = 读(P("授时历rust/授時歷.rs"))
+_今 = [l for l in _rs.split("\n") if "〔式〕" in l]
 _生 = [l for l in _插.split("\n") if "〔式〕" in l]
 if not _生:
     记(False, "码中之〔式〕与 TSV 齐", f"插器无输出：{(_err or _插).strip()[:100]}")
 else:
     记(len(_今) == len(_生), "码中之〔式〕与 TSV 齐",
        f"码中 {len(_今)} 条 / TSV 生 {len(_生)} 条 —— 须 `python3 式·插.py --rust`")
+
+# ═══ 三五 · rust 头部之「式之總目」与 TSV 齐否 ═══════════════════
+# 〔此条所立之由 · 0921 人问「要不要把公式做头部的注释」〕
+#   式已各在其术之函内；头部再立一「式之總目」，令治算者不读一句古文即可径看。
+#   **二处同源（歷經·式.tsv）**，故其数须齐：目中之式数 ＝ TSV 之式数。
+import re as _re
+_m目 = _re.search(r"歷經 (\d+) 式 · 總目", _rs)
+_n式 = sum(1 for l in open(P("歷經·式.tsv"), encoding="utf-8")
+           if not l.startswith("#") and l.split("\t")[0].strip().isdigit())
+if not _m目:
+    记(False, "rust 头部之式之總目在否", "头部未见「式之總目」—— 须 `python3 式·插.py --rust --目`")
+else:
+    记(int(_m目.group(1)) == _n式, "rust 头部之式之總目与 TSV 齐",
+       f"目载 {_m目.group(1)} 式 / TSV {_n式} 式 —— 须 `python3 式·插.py --rust --目`")
 
 # ═══ 报 ═══════════════════════════════════════════════════════
 W = "═" * 74
