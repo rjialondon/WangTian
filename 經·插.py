@@ -14,8 +14,13 @@
 〔与函首旧注并行〕旧有之 `/// 元史:… 「…」` 係人手所书，或撮其要、或加案语；
   本器所插者係**逐字全文**，二者不相代 —— 旧注仍在，新〔經〕在其下、函之首行。
 
-用法：python3 經·插.py --rust        → 插入（幂等：有则换，无则立）
-      python3 經·插.py --rust --示   → 只印，不动文件
+〔0921 四版镜像〕旧器只识 `^pub fn `，故只能插 rust。今函之定位、注符、落处
+  三事尽归 函之位.py，本器遂四版通行 —— **改一处，四版同改**。
+  py 之〔經〕落 def 之上顶格（其函首係 docstring，注不得插其上方），
+  cpp/c 从之；rust 仍落函身之内（其文已成，不为齐整而翻搅四千九百行）。
+
+用法：python3 經·插.py --rust|--py|--cpp|--c|--四版   → 插入（幂等：有则换，无则立）
+      加 --示 → 只印，不动文件
 """
 import os, re, sys
 根 = os.path.dirname(os.path.abspath(__file__))
@@ -62,41 +67,37 @@ def 折(s, n=46):
     """术文长者折行 —— 只折其显，不改其字。"""
     return [s[i:i + n] for i in range(0, len(s), n)] or [""]
 
-def 挂(路, 符="//"):
-    L = open(路, encoding="utf-8").read().split("\n")
-    # 一·去旧插（幂等）
-    出 = []; i = 0
-    while i < len(L):
-        if L[i].lstrip().startswith(符 + "〔經 "):
-            while i < len(L) and (L[i].lstrip().startswith(符 + "〔經 ")
-                                  or L[i].lstrip().startswith(符 + "　　")): i += 1
-            continue
-        出.append(L[i]); i += 1
-    L = 出
-    名之位 = {m.group(1): i for i, l in enumerate(L) if (m := re.match(r"^pub fn ([一-鿿\w]+)", l))}
-    单行 = {i for i, l in enumerate(L) if re.match(r"^pub fn ", l) and l.rstrip().endswith("}")}
-    派 = {}
-    for 行, 术名, 文, 函s in 配:
-        for n in 函s:
-            if n in 名之位: 派.setdefault(名之位[n], []).append((行, 术名, 文))
-    插 = 0; 出 = []
-    for i, l in enumerate(L):
-        块 = []
-        if i in 派:
-            for 行, 术名, 文 in sorted(派[i]):
-                块.append(f"{符}〔經 元史:{行}〕{术名}")
-                for x in 折(文): 块.append(f"{符}　　{x}")
-                插 += 1
-        if 块 and i in 单行:
-            出 += 块; 出.append(l); continue
-        出.append(l)
-        if 块: 出 += ["    " + x for x in 块]
-    return "\n".join(出), 插
+import 函之位 as 位器
 
-if "--rust" in sys.argv:
-    p = os.path.join(根, "授时历rust/授時歷.rs")
-    s, n = 挂(p)
-    if "--示" in sys.argv: print("\n".join(l for l in s.split("\n") if "〔經 " in l))
-    else: open(p, "w", encoding="utf-8").write(s)
-    print(f"  ✅ rust 插〔經〕{n} 处")
-else: print(__doc__)
+
+def 挂(版):
+    符 = 位器._版表[版][2]
+    def 去旧(l):
+        t = l.lstrip()
+        return t.startswith(符 + "〔經 ") or t.startswith(符 + "　　")
+    # 一术数函者，其〔經〕各挂；一函兼数术者，诸〔經〕依元史行序并列
+    派 = {}
+    for 行, 术名, 文, 函s in sorted(配):
+        for n in 函s:
+            块 = 派.setdefault(n, [])
+            块.append(f"{符}〔經 元史:{行}〕{术名}")
+            块 += [f"{符}　　{x}" for x in 折(文)]
+    return 位器.挂注(版, 派, 去旧)
+
+
+_择 = [v for v in ("rust", "py", "cpp", "c") if f"--{v}" in sys.argv]
+if "--四版" in sys.argv: _择 = ["rust", "py", "cpp", "c"]
+if not _择:
+    print(__doc__)
+else:
+    for 版 in _择:
+        路 = os.path.join(根, 位器._版表[版][1])
+        文, n, 无, 难 = 挂(版)
+        if "--示" in sys.argv:
+            print(f"── {版} ──")
+            print("\n".join(l for l in 文.split("\n") if "〔經 " in l))
+        else:
+            open(路, "w", encoding="utf-8").write(文)
+        print(f"  ✅ {版:4} 插〔經〕于 {n} 函"
+              + (f"　〔此版无其函 {len(无)}：{'·'.join(无)}〕" if 无 else "")
+              + (f"　⚠ 不能择 {难}" if 难 else ""))

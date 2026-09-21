@@ -12,10 +12,15 @@
   逐句之验归 三行·查（〔原〕逐字合正本）与 交付清单（逐术之状）。
 
 用法：python3 五层·查.py        → 报其齐否，有缺则 exit 1
+
+〔0921 四版镜像〕〔經〕〔式〕今四版皆有，故此器亦四版同查 ——
+  只查 rust 者，三版之层缺了无人知。
+  〔原〕〔白〕係手铺之活，四版各自为政，其数本不必同；此器只报，不判其齐。
 """
 import os, re, sys
-根 = os.path.dirname(os.path.abspath(__file__))
-版 = [("rust", "授时历rust/授時歷.rs", ("///", "//"))]
+import 函之位 as 位器
+根 = 位器.根
+版 = [(v, 路, 符) for v, 路, 符, _落 in 位器.诸版]
 
 术码 = {}
 for l in open(os.path.join(根, "歷經·术码对照.tsv"), encoding="utf-8"):
@@ -27,30 +32,45 @@ for l in open(os.path.join(根, "歷經·术码对照.tsv"), encoding="utf-8"):
         术码[f[4].split("〔")[0].strip()] = (f[1].strip(), f[2].strip())
 
 坏 = 0
-for v, p, _ in 版:
+for v, p, 符 in 版:
     L = open(os.path.join(根, p), encoding="utf-8").read().split("\n")
+    位 = 位器._扫(v, L)
     统 = {k: 0 for k in ("〔經 ", "〔式〕", "〔原", "〔白〕")}
     总 = 0; 缺 = {k: [] for k in 统}
-    for i, l in enumerate(L):
-        m = re.match(r"^pub fn ([一-鿿\w]+)", l)
-        if not m or m.group(1) not in 术码: continue
+    for 名 in sorted(术码):
+        if 名 not in 位: continue
+        # 〔0921 此器亦当用 择术函〕cpp 之 `諸段` 一名二函（2647 五参 · 2669 三参），
+        #   其〔經〕〔式〕挂在**有元史头注**之 2669 上（經·插 依 择术函 所择）。
+        #   而此器初版径取 `位[名][0]`（首见即取），看的是 2647 —— 遂报「cpp 缺 諸段 之經式」。
+        #   **一条假红，而其根正是按名索物。**两处须用同一择法，否则一处挂、一处查不着。
+        起, 单, _由 = 位器.择术函(L, 位[名])
+        if 起 is None: continue
+        i = 起
         总 += 1
-        d, j, 开 = 0, i, False
-        while j < len(L):
-            t = re.sub(r"//.*", "", L[j]); d += t.count("{") - t.count("}")
-            if "{" in t: 开 = True
-            if 开 and d <= 0: break
-            j += 1
-        域 = "\n".join(L[max(0, i - 8):j + 1])
+        if v == "py":
+            j = i + 1
+            while j < len(L) and (not L[j].strip() or L[j][:1] in " \t"): j += 1
+            j -= 1
+        else:
+            d, j, 开 = 0, i, False
+            while j < len(L):
+                t = re.sub(re.escape(符) + r".*", "", L[j]); d += t.count("{") - t.count("}")
+                if "{" in t: 开 = True
+                if 开 and d <= 0: break
+                j += 1
+        # 〔何以上溯 24 行〕rust 之〔經〕〔式〕在函身之内，余三版在函之上；
+        #   一函之〔式〕可十余条（天正冬至 六式十二行），故上溯之窗须宽于 rust 之 8。
+        域 = "\n".join(L[max(0, i - 24):j + 1])
         for k in 统:
             if k in 域: 统[k] += 1
-            else: 缺[k].append(m.group(1))
+            else: 缺[k].append(名)
     print(f"  {v} 术函 {总}")
     for k in ("〔經 ", "〔式〕", "〔原", "〔白〕"):
         ok = 统[k] == 总
         print(f"   {k.strip('〔〕 '):4} {统[k]:3}／{总}" + ("　✅" if ok else f"　**缺 {总-统[k]}**：" + "·".join(缺[k])))
         if not ok and k in ("〔經 ", "〔式〕"): 坏 += 1     # 經·式 可器补，缺即病
     if 缺["〔原"]:
-        print(f"\n  〔原〕〔白〕之缺係**手铺之活，器不能代** —— 见 铺注·清单.md 之〈余九函〉。")
+        print(f"    〔原〕〔白〕之缺係**手铺之活，器不能代**（四版各自为政，其数不必同）。")
+    print()
 print(f"\n  ── {'✅ 經·式 二层皆齐' if not 坏 else f'❗ {坏} 层未齐'} ──")
 sys.exit(1 if 坏 else 0)
