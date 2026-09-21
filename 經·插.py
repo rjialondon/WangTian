@@ -20,22 +20,43 @@
 import os, re, sys
 根 = os.path.dirname(os.path.abspath(__file__))
 
-# 术 → (首行, 末行, 术名, 术文)
-术 = {}
+# 〔0921 正一误·按名索物〕**术名不唯一**：「求盈縮差」正本两见
+#   （步日躔第三 23457 · 步五星第七 24176），係二术非重复。
+#   旧法以术名为键（`术[术名] = …`），後者遂覆前者，而 `术之函[术名]` 又把两术之
+#   四函并作一串 —— 於是**四函齐挂 24176 之文**，日躔之二函挂了五星之术文。
+#   此与 0920 cpp 切函「按名索物，遇重载即错」係同一病之第二例。
+#   今改：两表皆**按元史行序**列之，同名者**以其出现之次序相配**（一对一），
+#   不再以名作键。〔二表皆自正本行序而生，故其序必合；若不合，下之 assert 即鸣。〕
+术列 = []                                    # [(行, 术名, 术文)] —— 依正本行序
 for l in open(os.path.join(根, "歷經原文.tsv"), encoding="utf-8"):
     if l.startswith("#"): continue
     f = l.rstrip("\n").split("\t")
     if len(f) > 3 and f[2].strip() and f[1].strip().isdigit():
-        术[f[2].strip()] = (int(f[1]), f[3].strip())
+        术列.append((int(f[1]), f[2].strip(), f[3].strip()))
+术列.sort()
 
-术之函 = {}
+函列 = []                                    # [(术名, [函…])] —— 依对照表之序（亦正本行序）
 for l in open(os.path.join(根, "歷經·术码对照.tsv"), encoding="utf-8"):
     if l.startswith("#"): continue
     f = l.rstrip("\n").split("\t")
     if len(f) > 3 and f[3].strip():
-        for n in f[3].split("／"): 术之函.setdefault(f[2].strip(), []).append(n.split("〔")[0].strip())
+        函列.append((f[2].strip(), [n.split("〔")[0].strip() for n in f[3].split("／")]))
     elif len(f) > 4 and f[4].strip():
-        术之函.setdefault(f[2].strip(), []).append(f[4].split("〔")[0].strip())
+        函列.append((f[2].strip(), [f[4].split("〔")[0].strip()]))
+    elif len(f) > 2 and f[2].strip() and f[0].strip().isdigit():
+        函列.append((f[2].strip(), []))       # 阙者亦占一位，免错位
+
+# 同名者按次序相配：第 k 次出现之「求盈縮差」配第 k 条
+import collections
+_次 = collections.Counter()
+_术位 = collections.defaultdict(list)
+for 行, 名, 文 in 术列: _术位[名].append((行, 文))
+配 = []                                      # [(行, 术名, 术文, [函…])]
+for 名, 函s in 函列:
+    k = _次[名]; _次[名] += 1
+    if k < len(_术位[名]):
+        行, 文 = _术位[名][k]; 配.append((行, 名, 文, 函s))
+assert sum(len(v) for v in _术位.values()) >= len(配), "对照表之术多于原文表"
 
 def 折(s, n=46):
     """术文长者折行 —— 只折其显，不改其字。"""
@@ -55,8 +76,8 @@ def 挂(路, 符="//"):
     名之位 = {m.group(1): i for i, l in enumerate(L) if (m := re.match(r"^pub fn ([一-鿿\w]+)", l))}
     单行 = {i for i, l in enumerate(L) if re.match(r"^pub fn ", l) and l.rstrip().endswith("}")}
     派 = {}
-    for 术名, (行, 文) in 术.items():
-        for n in 术之函.get(术名, []):
+    for 行, 术名, 文, 函s in 配:
+        for n in 函s:
             if n in 名之位: 派.setdefault(名之位[n], []).append((行, 术名, 文))
     插 = 0; 出 = []
     for i, l in enumerate(L):

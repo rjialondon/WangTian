@@ -50,7 +50,12 @@ def 切(t):
     return [x.strip() for x in o if x.strip()]
 
 # ── 一·取 rust 诸函之签名（参名即量名）──
-源 = 读("授时历rust/授時歷.rs")
+# 〔0921 正一误〕签名跨行者（`pub fn f(a: X,` … `) -> T {`），其间若夹注行，
+#   参数解析连注一并吞入，遂生出名叫「//〔式〕求定朔加時入轉：…〔域〕經朔入轉」之「量」。
+#   〔式〕入码之後此病始现，四条garbage之量混入名録且其序不定（注内之字随插入序而变）。
+#   故取签之前先去整行之注。**与唤之图、调用点同病之第三处 —— 器扫码，勿扫注。**
+源 = "\n".join(x for x in 读("授时历rust/授時歷.rs").split("\n")
+                if not re.match(r"\s*//", x))
 签 = {}
 for m in re.finditer(r"^pub fn (" + 名re + r")\s*\(", 源, re.M):
     签[m.group(1)] = [p.split(":")[0].strip() for p in 切(参(源, m.end() - 1))]
@@ -144,7 +149,10 @@ print("## 有所產之量\n")
 print("| 量 | 所產之术〔证数〕 | 所入之术 |")
 print("|---|---|---|")
 for q in 有產:
-    p = "·".join(f"{g}〔{c}〕" for g, c in 產[q].most_common())
+    # 〔0921 正一误·平票无定序〕`most_common()` 之平票依插入序，而插入序自
+    #   集合之迭代来 —— 随 hash 种子而变，**同一份码两跑两録**。今以（−数, 名）定序。
+    p = "·".join(f"{g}〔{c}〕" for g, c in
+                 sorted(產[q].items(), key=lambda kv: (-kv[1], kv[0])))
     r = "·".join(sorted(受[q])[:6]) + ("…" if len(受[q]) > 6 else "")
     print(f"| `{q}` | {p} | {r} |")
 print(f"\n## 由名推之量〔**非由用而得，係由名而推** —— {len(名推)} 种〕\n")

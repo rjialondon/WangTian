@@ -18,7 +18,11 @@
 import re, os, sys, collections
 
 根 = os.path.dirname(os.path.abspath(__file__))
-码 = open(os.path.join(根, "授时历py", "授時歷七章.py"), encoding="utf-8").read()
+# 〔0921 加固〕此器以 `名(` 认调用点，而注中亦多此形（py 今无〔式〕注故未中，
+#   然〔式〕将镜入四版，届时必中）。故先去整行之注 —— **器扫码，勿扫注**。
+码 = "\n".join(x for x in open(os.path.join(根, "授时历py", "授時歷七章.py"),
+                              encoding="utf-8").read().split("\n")
+               if not x.lstrip().startswith("#"))
 
 术函 = {}
 for l in open(os.path.join(根, "歷經·术码对照.tsv"), encoding="utf-8"):

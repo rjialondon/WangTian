@@ -79,14 +79,28 @@ def 挂(路, 符="//"):
         if len(f) > 2 and f[2].strip() and f[1].strip().isdigit():
             术行.append((int(f[1]), f[2].strip()))
     术行.sort()
-    术之函 = {}
+    # 〔0921 正一误·按名索物〕**术名不唯一**：「求盈縮差」正本两见
+    #   （步日躔第三 23457 · 步五星第七 24176）。旧法以术名为键，两术之四函并作一串，
+    #   於是日躔之二函挂上了五星之式，五星之二函挂上了日躔之式 —— **四函皆挂四式**。
+    #   今改：对照表按其序与 术行 之同名者一对一相配，键改作**行号**。
+    #   〔同病三例：0920 cpp 切函按名索物·今 經·插·今 式·插。**按名索物，遇重名即错。**〕
+    import collections as _c
+    _名序 = _c.Counter(); _同名 = _c.defaultdict(list)
+    for _行, _名 in 术行: _同名[_名].append(_行)
+    行之函 = {}
     for l in open(os.path.join(根, "歷經·术码对照.tsv"), encoding="utf-8"):
         if l.startswith("#"): continue
         f = l.rstrip("\n").split("\t")
+        if not (len(f) > 2 and f[2].strip() and f[0].strip().isdigit()): continue
+        名 = f[2].strip(); k = _名序[名]; _名序[名] += 1
+        if k >= len(_同名[名]): continue
+        行 = _同名[名][k]
         if len(f) > 3 and f[3].strip():
-            for n in f[3].split("／"): 术之函.setdefault(f[2].strip(), []).append(n.split("〔")[0].strip())
+            行之函[行] = [n.split("〔")[0].strip() for n in f[3].split("／")]
         elif len(f) > 4 and f[4].strip():
-            术之函.setdefault(f[2].strip(), []).append(f[4].split("〔")[0].strip())
+            行之函[行] = [f[4].split("〔")[0].strip()]
+        else:
+            行之函[行] = []
     位之名 = {i: 名 for i, 名, _ in 函位}
     名之位 = {名: i for i, 名, _ in 函位}
 
@@ -105,7 +119,7 @@ def 挂(路, 符="//"):
             if g and g in 名之位:
                 派.setdefault(名之位[g], []).append(项); continue
             前 = [t for t in 术行 if t[0] <= k]
-            fs = [名之位[n] for n in 术之函.get(前[-1][1], []) if n in 名之位] if 前 else []
+            fs = [名之位[n] for n in 行之函.get(前[-1][0], []) if n in 名之位] if 前 else []
             if not fs: 无归.append(名); continue
             for i in fs: 派.setdefault(i, []).append(项)
     if 无归: print(f"  〔无归之式 {len(无归)}〕{'·'.join(无归[:8])}")
