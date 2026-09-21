@@ -233,7 +233,11 @@ def 读式():
     for l in open(os.path.join(根, "歷經·式.tsv"), encoding="utf-8"):
         if l.startswith("#"): continue
         c = l.rstrip("\n").split("\t")
-        if len(c) >= 5 and c[0].strip(): 出.append(c[:5])
+        if len(c) >= 5 and c[0].strip():
+            # 〔0921 人令·极简与极展并列〕第六列係**展开之式**：把式中之率一路
+            #   代回元史所给之根数（如 2×半歲周 → 歲實 · 氣策 → 歲實÷24）。
+            #   **空者谓无可展**（其式已落在根数上，或其展係本观之见而非元史之算）。
+            出.append(c[:5] + [c[5].strip() if len(c) > 5 else ""])
     return 出
 
 def 域(串):
@@ -313,7 +317,7 @@ def 算子之验():
         得 = any(净(语) in 净("".join(正[int(行)-1:int(行)-1+宽])) for 宽 in range(1, 13))
         if not 得: 坏.append(f"算子 {名}〔元史:{行}〕**正本无此语**：{语}")
         见 = term = 术文.count(净(语).replace("不盡", "")) if False else 0
-        用 = [t for _, t, f, _, _ in 式列 if re.search(r"(?<![\u4e00-\u9fff])" + re.escape(名) + r"\s*\(", f)]
+        用 = [t for _, t, f, *_ in 式列 if re.search(r"(?<![\u4e00-\u9fff])" + re.escape(名) + r"\s*\(", f)]
         # 〔等之自验·0920 立〕「等」係本观所声之名之所自，**其声亦须受验**：
         #   甲（歷經原词）者，其名须真在歷經之文；丁（本观所造）者，其名须真不在。
         #   **不验则「等」一栏成了自说自话，与白话同等，而它本该与〔原〕同等。**
@@ -330,8 +334,20 @@ if __name__ == "__main__":
     行列 = 读式()
     坏 = []
     print(f"式·验 ── 每式随机 {点数} 点，两边各算，比其相对差")
-    for 号, 术, 式, 变, 码 in 行列:
+    展坏, 展数 = [], 0
+    for 号, 术, 式, 变, 码, 展 in 行列:
         m, info = 验(式.split("＝", 1)[1] if "＝" in 式 else 式, 码, 变)
+        # 〔展之验〕极简与极展，**二形须逐点同值** ——
+        #   不然「展」就是一句没人查的话，而它偏偏最像真理（看着比原式还清楚）。
+        if 展:
+            展数 += 1
+            展右 = 展.split("＝", 1)[1] if "＝" in 展 else 展
+            展右 = 展右.split("　〔")[0]
+            m2, i2 = 验(展右, 码, 变)
+            if m2 is None or m2 > 严:
+                绝2 = 绝对差.get((号, 术), None)
+                if not (m2 is not None and 绝2 is not None and 绝2 <= 宽绝):
+                    展坏.append((号, 术, m2, i2))
         if isinstance(info, tuple):
             绝对差[(号, 术)] = info[1]
             info = info[0] if len(info) < 3 else f"{info[0]}　{info[2]}"
@@ -344,6 +360,15 @@ if __name__ == "__main__":
             尾 = "" if ok else (f"　合·浮点（绝对差 {绝:.2g}）" if 浮 else "　" + str(info)[:70])
             print(f"  {标} {号:>5} {术:<14} 最大相对差 "
                   f"{('%.3g' % m) if m is not None else '—'}{尾}")
+    # 〔展之报〕
+    if 展数:
+        print(f"\n  **展之式 {展数} 条**〔极简与极展，二形逐点同值否〕　"
+              + ("✅ 皆同" if not 展坏 else f"❗ 不同 {len(展坏)}"))
+        for 号, 术, m2, i2 in 展坏:
+            print(f"    ❗ {号:>5} {术:<14} 展与简不同：最大相对差 "
+                  f"{('%.3g' % m2) if m2 is not None else '—'}　{str(i2)[:70]}")
+        坏 += [(号, 术 + "·展", "", m2, i2) for 号, 术, m2, i2 in 展坏]
+
     子出, 子坏 = 算子之验()
     坏 += [(0, "算子", x, None, None) for x in 子坏]
     _丁 = [x for x in 子出 if x[4] == "丁"]
