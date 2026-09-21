@@ -62,19 +62,53 @@ def 挂(路, 符="//"):
 
     函位 = [(i, m.group(1), 区於(i)) for i, l in enumerate(L)
             if (m := re.match(r"^pub fn ([一-鿿\w]+)", l))]
-    # 〔何函收何式·以「区间之贴近」定之〕
-    #   一式之行号 k，凡其区间含 k 之诸函，取**其区间最贴近 k 者**
-    #   （贴近 ＝ k − a 最小，即该函之锚正是此式所出之术）。
-    #   〔0921 实证〕若只以「区宽」为序，则 入盈縮（锚 元史:23454，宽 0）
-    #   会先取走 23457 之盈縮差三式 —— **宽 0 者未必就该收该行以外之式。**
+    # 〔何函收何式〕**式 → 术 → 函**，三段直对，不走行号区间。
+    #   〔0921 实证·三改乃定〕
+    #     一改：窗 ±12 → 118 式插成 532 条（一式挂数函）。
+    #     二改：改用「函首注之 元史:A-B 区间含式之行」→ 仍只 59／91 术函有式 ——
+    #       真因係**函之锚未必是术之首行**（次氣 锚 23362 而术首 23361；
+    #       遲疾差 锚 23725-23729 而术首 23724）。
+    #     三改（今）：**式之行号 93／98 正是其术之首行** —— 故
+    #       ① 式 → 术：以「行号不大于式之行之最後一术」定之（歷經原文.tsv）；
+    #       ② 术 → 函：自 歷經·术码对照.tsv 直取（一术数函者，其式各挂）。
+    #     **不再靠函首之注去猜。**
+    术行 = []
+    for l in open(os.path.join(根, "歷經原文.tsv"), encoding="utf-8"):
+        if l.startswith("#"): continue
+        f = l.rstrip("\n").split("\t")
+        if len(f) > 2 and f[2].strip() and f[1].strip().isdigit():
+            术行.append((int(f[1]), f[2].strip()))
+    术行.sort()
+    术之函 = {}
+    for l in open(os.path.join(根, "歷經·术码对照.tsv"), encoding="utf-8"):
+        if l.startswith("#"): continue
+        f = l.rstrip("\n").split("\t")
+        if len(f) > 3 and f[3].strip():
+            for n in f[3].split("／"): 术之函.setdefault(f[2].strip(), []).append(n.split("〔")[0].strip())
+        elif len(f) > 4 and f[4].strip():
+            术之函.setdefault(f[2].strip(), []).append(f[4].split("〔")[0].strip())
+    位之名 = {i: 名 for i, 名, _ in 函位}
+    名之位 = {名: i for i, 名, _ in 函位}
+
+    # 〔具名之归·二条〕二式不由「式→术→函」所及，各具名归之并书其由：
+    #   `距算` —— 其行 23337 在歷經首术（23356 推天正冬至）之前，本非某术之式，
+    #             乃七章所共用之基 —— 归 距算() 函。
+    #   `求諸段日率…` —— 其术「求諸段日率度率」无专函（含于 段目〔數表〕），
+    #             故其式无函可归 —— 归 諸段平行分()（用段目之数者，此函最先）。
+    具名 = {"距算": "距算", "求諸段日率": "諸段平行分"}
     派 = {}
+    无归 = []
     for k in sorted(式):
-        候 = [(i, 名, 区) for i, 名, 区 in 函位 if any(a <= k <= b for a, b in 区)]
-        if not 候: continue
-        def 贴(t):
-            return min((k - a for a, b in t[2] if a <= k <= b), default=10 ** 6)
-        i, 名, _ = min(候, key=贴)
-        派.setdefault(i, []).extend(式[k])
+        for 项 in 式[k]:
+            名 = 项[0]
+            g = next((v for kk, v in 具名.items() if 名.startswith(kk)), None)
+            if g and g in 名之位:
+                派.setdefault(名之位[g], []).append(项); continue
+            前 = [t for t in 术行 if t[0] <= k]
+            fs = [名之位[n] for n in 术之函.get(前[-1][1], []) if n in 名之位] if 前 else []
+            if not fs: 无归.append(名); continue
+            for i in fs: 派.setdefault(i, []).append(项)
+    if 无归: print(f"  〔无归之式 {len(无归)}〕{'·'.join(无归[:8])}")
     # 〔单行之函·式插其前〕`pub fn f(..) -> T { .. }` 一行成函者，
     #   若插于其後即落在函外（读者必误）。故单行者插其**前**，多行者插其**内**。
     单行 = {i for i, l in enumerate(L)
