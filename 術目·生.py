@@ -90,8 +90,15 @@ def 倚(术码):
        遇环则以 0 断之（今无环）。"""
     块 = 取块(); 全 = set(块)
     有 = {f for f in 术码 if f in 块}; 助 = 全 - 有
+    # 〔0921 正一误〕唤之图须自**码**求，不可自注求。
+    #   〔式〕注满是「术名(…)」之形（`冬至赤道度(年)`），〔域〕注又有「東西差:-4..4」之形，
+    #   二者皆中此正则。式插入之後，此图遂被注污染，且生出一个假环
+    #   `差之加減 ⇄ 東西差`（二「唤」一在〔域〕行、一在白话）——
+    #   环一在，深之值即随集合之迭代序而变，**同一份码，两跑两目**。
+    #   故先去 `//` 注，再求其唤。
+    净 = {f: re.sub(r"//.*", "", t) for f, t in 块.items()}
     唤 = {f: {g for g in 全 if g != f and
-              re.search(r"(?<![一-鿿\w])" + re.escape(g) + r"\s*[(:]", 块[f])} for f in 全}
+              re.search(r"(?<![一-鿿\w])" + re.escape(g) + r"\s*[(:]", 净[f])} for f in 全}
     def 及术(f):
         见, 待, 走 = set(), list(唤[f]), set()
         while 待:
@@ -106,7 +113,7 @@ def 倚(术码):
     def 深(f, 路=frozenset()):
         if f in memo: return memo[f]
         if f in 路: return 0
-        d = max([深(g, 路 | {f}) + 1 for g in 图[f]], default=0)
+        d = max([深(g, 路 | {f}) + 1 for g in sorted(图[f])], default=0)
         memo[f] = d; return d
     被 = {}
     for f in 有:
@@ -168,7 +175,7 @@ def 生():
     函行 = {}
     for e in 条: 函行.setdefault(e["函"], e["行"])
     def 唤之(f):
-        return sorted(图.get(f, ()), key=lambda g: (函深.get(g, 0), 函行.get(g, 0)))
+        return sorted(图.get(f, ()), key=lambda g: (函深.get(g, 0), 函行.get(g, 0), g))
 
     行 = []; 加 = 行.append
     # ── 部件之关系（三横轴·五纵层）—— 0921 人问所立，由本器自生 ──
@@ -238,7 +245,7 @@ def 生():
     加("//  〔各欄〕元史行 · 术名 · 〔章〕函名 · ←唤（其所唤之术，已按層淺深排）· 料 · 被幾术所唤")
     加("//    狀與料與唤皆不由人判，由器查 授時歷.rs 之源。**闕**＝未落码（今零）。")
     for d in range(深大 + 1):
-        xs = sorted([e for e in 条 if e["深"] == d], key=lambda e: (not e["自足"], e["行"]))
+        xs = sorted([e for e in 条 if e["深"] == d], key=lambda e: (not e["自足"], e["行"], e["函"]))
         if not xs: continue
         说 = ("其码不唤他术 —— 最小之术，展無可展" if d == 0 else
               f"其码唤層{汉[d-1]}以下之术 —— 展開之鏈 {d} 節")
