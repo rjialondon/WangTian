@@ -107,7 +107,7 @@ int    昏明五更中星(double 晨分, double 午中赤道日度, char 出[6][
 void   九服漏刻(double 去赤道内外度, double 至夜刻, double *夜刻, double *晝刻, double *至差刻);
 
 /* ── 步交會第六（元史:23894-24014）── */
-extern const double 交終分, 交中分, 交差, 交望, 交應秒, 交終度, 交中度;
+extern const double 交終分, 交中分, 交差, 交望, 交應, 交終度, 交中度;
 extern const double 正交, 中交, 日食陽歷限, 日食陽歷定法, 日食陰歷限, 日食陰歷定法;
 extern const double 月食限, 月食定法, 後準, 前準, 交終日;
 double 入交(long 积, double 閏餘, int 年);
