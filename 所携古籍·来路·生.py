@@ -31,7 +31,9 @@ for d, _, fs in sorted(os.walk(阁)):
                 if m: return m.group(1).strip()
             return "—"
         源 = 取("来源")
-        全头 = "\n".join(头)
+        # 〔0922 换本〕新本卷首之「缘起」一行记其所替之旧本（引旧本「从多次 WebSearch 结果中整理」之语），
+        #   係说旧本，不说本本 —— 判类时去之，否则把换来的全本又判回「拼」。
+        全头 = "\n".join(l for l in 头 if not re.match(r">?\s*缘起[：:]", l))
         if re.search(r"WebSearch|搜索结果中整理", 全头):
             类 = "**拼自搜索之摘录（非全本转录）**"
         elif re.search(r"维基文库|wikisource", 源, re.I): 类 = "维基文库"
