@@ -9,7 +9,7 @@
 #   **只有总复跑，则外人取走 C 版一个目录什么也验不了；**
 #   **只有版内复跑，则「四版同印」这个最硬的凭据无人跑。**
 #
-# 〔0922 立此件之由〕此前四版各有一份 `跑机回执·0919.txt`，係 0919 手跑之快照，
+# 〔0922 立此件之由〕此前四版各有一份 0919 之跑机回执，係 0919 手跑之快照，
 #   其後三日码屡改而它不动（六处「週天度」犹在），**而无一物生它、无一物查它** ——
 #   与 `本紀朔·天文外证` 之死字典同病：**看着像凭据，其实是照片。**
 #   **回执可重生 ≠ 回执是活的** —— 故三层缺一不可：
@@ -45,16 +45,34 @@ done
 
 echo ""
 echo "── 二 · 四版同印否（此係本件之所以不可省）──"
+# 〔0922 自劾·此节曾量了四遍 rust〕初版之 cpp／c 复跑**编的是 rust 之编行**，编不过而管道吞其败，
+#   遂跑前一轮 rust 留下之二进制 —— 此节所比之「四版之印」，**其中三份是 rust**。
+#   今各版复跑编之败即止、临时件以版名分之、回执须自报其版；此节亦加比補拍。
 for V in rust cpp c; do
     P=$(grep '^主对拍' "授时历$V/对拍印.txt" 2>/dev/null | awk '{print $2}')
     Q=$(grep '^補拍'   "授时历$V/对拍印.txt" 2>/dev/null | awk '{print $2}')
     printf '  %-5s 主 %s  補 %s\n' "$V" "${P:-—}" "${Q:-—}"
 done
 P=$(grep '^主对拍' 授时历py/对拍印.txt 2>/dev/null | awk '{print $2}')
-printf '  %-5s 主 %s  補 %s\n' py "${P:-—}" "（py 之補拍在望天根之 補拍·取py.py）"
+Q=$(python3 補拍·取py.py | md5 -q 2>/dev/null || python3 補拍·取py.py | md5sum | cut -d' ' -f1)
+printf '  %-5s 主 %s  補 %s\n' py "${P:-—}" "${Q:-—}"
 N=$(cat 授时历*/对拍印.txt 2>/dev/null | grep '^主对拍' | awk '{print $2}' | sort -u | wc -l | tr -d ' ')
+M=$( { cat 授时历rust/对拍印.txt 授时历cpp/对拍印.txt 授时历c/对拍印.txt | grep '^補拍' | awk '{print $2}'; echo "$Q"; } | sort -u | wc -l | tr -d ' ')
 if [ "$N" = 1 ]; then echo "  ✅ **四版主对拍同印**"; else echo "  ❗ **四版主对拍不同印**（异 $N 种）"; BAD=1; fi
+if [ "$M" = 1 ]; then echo "  ✅ **四版補拍同印**"; else echo "  ❗ **四版補拍不同印**（异 $M 种）"; BAD=1; fi
 
+echo ""
+echo "── 二之一 · 三版研究之数同否（研究四篇，rust／cpp／c 三版皆有）──"
+echo "   〔只比其数之序列 —— 三版之排版折行本不同，比全文则必异，而异不在算〕"
+if python3 - <<'PYX'
+import re, sys
+def 数(p): return [float(m.group(0)) for m in re.finditer(r"[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?", open(p, encoding="utf-8").read())]
+R = {v: 数(f"授时历{v}/研究回执.txt") for v in ("rust", "cpp", "c")}
+ok = R["rust"] == R["cpp"] == R["c"]
+print(f"  {'✅' if ok else '❗'} 三版研究之数 {len(R['rust'])}／{len(R['cpp'])}／{len(R['c'])} 个，" + ("**逐个相同**" if ok else "**有异**"))
+sys.exit(0 if ok else 1)
+PYX
+then :; else BAD=1; fi
 echo ""
 echo "── 三 · 内查（器所能判者，逐条）──"
 if python3 内查.py > "$T/内查.txt" 2>&1; then

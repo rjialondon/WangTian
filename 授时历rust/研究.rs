@@ -3,6 +3,8 @@
 //! 【与推步之码之别】授時歷.rs 係**推步**——照原文落码；此件係**研究**——
 //!   拿今测之数回头量它。今测值皆係外证（自然之数），非自家互拍。
 #![allow(non_snake_case, non_upper_case_globals, uncommon_codepoints, dead_code)]
+// 〔dead_code 之免·此处当留〕本件与 主.rs 共用 授時歷.rs 一模块，而研究只用其一隅 ——
+//   余者於本 crate 中必为未用。**此係二程序共一模块之常，非死码**；死码之查在 主.rs 一侧。
 #[path = "數表.rs"] mod 數表;
 #[path = "授時歷.rs"] mod 授時歷;
 use 授時歷::*;

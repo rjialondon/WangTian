@@ -8,8 +8,13 @@
 //!     「步朔」一路（閏餘·朔實）方須 f64。此非工程之择，係曆法本有之别。
 //! 又：中積於距算 2163（西元前 883）已達 79 億，越 i32 之限；
 //!     i32 溢於距算 587 而不自知 —— 故凡承分者一律 i64。
-#![allow(non_snake_case, non_upper_case_globals,
-         dead_code)]
+#![allow(non_snake_case, non_upper_case_globals)]
+// 〔0922 拆去全局之 `dead_code`·逐条立免〕此处原有 `#![allow(..., dead_code)]` ——
+//   **本版之「零 warning」，是把死码警告关掉了才零的。**强开之（--force-warn dead_code），
+//   底下藏着六个**术函**从 main 走不到：默认之跑·对拍·補拍三者皆不及，
+//   四个语言都写了，而 rust／cpp／c 那三份**从没执行过一次**。
+//   今已补入補拍（四版逐行同），故拆此全局之免；余下七项各书其由，就地立免。
+//   **免之一字，须一条一条地给 —— 一把全关，关住的正是该响的那几个。**
 
 //  ╔══《部件之关系》═══════════════════════════════════════════════════════╗
 //  ║  三横轴 · 五纵层                                                      ║
@@ -732,6 +737,7 @@ pub const 轉定度: [f64; 28] = [
 
 /// 勘：原文所載 與 後世校勘 二讀並陳，不合一。
 #[derive(Clone, Copy)]
+#[allow(dead_code)]   // 〔免〕`名` 只供读码人辨档，码中不读 —— 四档之数全在其後三栏
 pub struct 勘 { pub 名: &'static str, pub 周天分: i64, pub 消長每: i64, pub 消長每下: i64 }
 pub const 原文:   勘 = 勘 { 名: "原文",   周天分: 3652575, 消長每: 100,  消長每下: 100  };
 pub const 新勘:   勘 = 勘 { 名: "新勘",   周天分: 3652566, 消長每: 1000, 消長每下: 1000 };
@@ -765,6 +771,7 @@ pub struct 朔位 {
 use crate::數表::*;
 
 // ═══ 五 · 步中星第五（元史:23856-23892）═══
+#[allow(dead_code)]   // 〔免〕元史所载大都之北極出地，录之以存其文；九服漏刻 之唤者当以之推至夜刻，而本码无此唤者（其唤须用九服各地之数，元史不载）
 pub const 北極出地: f64 = 40.95;
 pub const 冬至去極: f64 = 115.2173;
 pub const 夏至去極: f64 = 67.4113;
@@ -817,6 +824,7 @@ pub const 後準: f64 = 15.5;
 pub const 前準: f64 = 166.3968;
 pub const 交終日: f64 = 27.212224;
 #[derive(Default, Clone, Copy)]
+#[allow(dead_code)]   // 〔免〕`食甚` 係五限之一，结构当全；唤者取其初虧·復圓·定用，食甚别由 食甚定分() 出
 pub struct 五限位 {
     pub 初虧: f64, pub 食既: f64, pub 食甚: f64, pub 生光: f64, pub 復圓: f64,
     pub 定用: f64, pub 既内: f64, pub 既外: f64, pub 既: bool,
@@ -828,6 +836,7 @@ pub struct 交位 {
     pub 陰: bool, pub 前: bool, pub 食分: f64, pub 定用: f64,
     pub 初虧: f64, pub 復圓: f64, pub 既: bool, pub 所起: &'static str,
 }
+#[allow(dead_code)]   // 〔免〕`分` 係日辰之小餘，结构当全；唤者取其日辰与定積
 pub struct 平合位 {
     pub 中積: f64, pub 入歷: f64, pub 盈縮: f64, pub 盈否: bool,
     pub 定積: f64, pub 日辰: String, pub 分: f64,
@@ -836,6 +845,7 @@ pub struct 段差位 {
     pub 名: &'static str, pub 平行分: f64, pub 增減差: f64,
     pub 初日行: f64, pub 末日行: f64, pub 日差: f64,
 }
+#[allow(dead_code)]   // 〔免〕`分` 係日辰之小餘，结构当全；唤者取其日辰与定積
 pub struct 定合位 {
     pub 太陽積: f64, pub 太陽盈: bool, pub 行差: f64, pub 汎積: f64,
     pub 距合差日: f64, pub 距合差度: f64, pub 定積: f64, pub 定星: f64,
@@ -843,6 +853,8 @@ pub struct 定合位 {
 }
 
 // ═══ 九 · 步發斂第二之余（元史:23384-23443）═══
+// 〔两读并陈之备数〕元史:23380 原刻「九千六十三分八十二秒」；本码推算用推得之数（月閏()），
+//   此存其原刻，供默认之自验并陈二读（0922 补入自验後，此率已有人用，不复立死码之免）
 pub const 月閏_載: f64 = 9063.82;                       // 原刻
 
 pub struct 用事位 { pub 名: &'static str, pub 行: &'static str, pub 日: i64, pub 分: f64 }
@@ -1009,6 +1021,7 @@ pub fn 赤道積度轉黃道(A: f64) -> f64 {
     //      与 黃道積度轉赤道 所栽同病：**器验其引之真，不验其引之当。**
 }
 pub fn 宿周天() -> f64 { 黃道宿度.iter().map(|s| s.度).sum() }
+#[allow(dead_code)]   // 〔免〕简便之助（黃道命宿，返一串）；本版诸术皆用通法 命宿於()，此存以对 cpp 版之同名函
 pub fn 命宿(积: f64) -> String {
     let 周 = 宿周天();
     let 积 = 积.rem_euclid(周);
