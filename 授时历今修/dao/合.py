@@ -10,4 +10,4 @@ if "--出" in a: 出 = a[a.index("--出") + 1]
 def 读(p): return open(os.path.join(根, p), encoding="utf-8").read().rstrip() + "\n"
 术 = [读("根率.dao"), 读("助.dao"), 读("算子.dao")] + [读(f"片/{n}·术.dao") for n in 术序]
 拍 = ['兑 "#\\t授時歷今修对拍\\tv1"\n'] + [读(f"片/{n}·拍.dao") for n in 拍序]
-open(出, "w", encoding="utf-8").write("\n".join(术) + "\n" + "".join(拍))
+open(出, "w", encoding="utf-8").write("\n".join(术) + "\n" + "".join(拍) + "\n艮 卷终\n")   # 卷尾须「艮 卷终」（1004 起·谦「君子有终」）

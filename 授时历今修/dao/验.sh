@@ -11,8 +11,9 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/授时历今修dao.XXXXXX")
 python3 "$D/合.py" --出 "$T/授時歷今修.dao"
 cmp -s "$T/授時歷今修.dao" "$D/授時歷今修.dao" || echo "❗ 授時歷今修.dao 与 片 不同步：改片後须重跑 python3 合.py"
 python3 "$D/../py/对拍.py" --主 > "$T/标准.tsv"
-( cd "$T" && "$H" "$T/授時歷今修.dao" > "$T/草一.tsv" 2>&1 ) || true
-grep -q "错" "$T/草一.tsv" && { echo "〔香炉报错〕"; grep -A3 "错" "$T/草一.tsv" | head -8; }
+( cd "$T" && "$H" "$T/授時歷今修.dao" > "$T/草一.tsv" 2>"$T/讯" ) || true
+grep -q "错" "$T/讯" "$T/草一.tsv" && { echo "〔香炉报错〕"; grep -h -A3 "错" "$T/讯" "$T/草一.tsv" | head -8; }
+n=$(grep -c "立而未召" "$T/讯"); [ "$n" = 0 ] || echo "〔香炉提醒〕$n 益立而未召（元史所载之率留而不召·见 $T/讯）"
 if [ $# -gt 0 ]; then
   P=$(printf '%s\n' "$@" | sed 's/^/^/' | paste -sd'|' -)
   grep -E "$P" "$T/标准.tsv" > "$T/甲" || true; grep -E "$P" "$T/草一.tsv" > "$T/乙" || true

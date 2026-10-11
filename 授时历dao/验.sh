@@ -10,14 +10,15 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/授时历dao.XXXXXX")
 # 片名以 ASCII 变量 PIAN 传（中文变量名 sh 不认、zsh 亦不传）
 if [ -n "$PIAN" ]; then python3 "$D/合.py" --出 "$T/授時歷.dao" --片 "$PIAN"; else python3 "$D/合.py" --出 "$T/授時歷.dao"; fi
 [ -n "$PIAN" ] || cmp -s "$T/授時歷.dao" "$D/授時歷.dao" || echo "❗ 授時歷.dao 与 片 不同步：改片後须重跑 python3 合.py"
-( cd "$T" && "$H" "$T/授時歷.dao" > "$T/草一.tsv" 2>&1 ) || true
+( cd "$T" && "$H" "$T/授時歷.dao" > "$T/草一.tsv" 2>"$T/讯" ) || true
 if [ $# -gt 0 ]; then
   P=$(printf '%s\n' "$@" | sed 's/^/^/' | paste -sd'|' -)
   grep -E "$P" "$D/对拍靶.tsv" > "$T/甲" || true; grep -E "$P" "$T/草一.tsv" > "$T/乙" || true
-  grep -q "错" "$T/草一.tsv" && { echo "〔香炉报错〕"; grep -A3 "错" "$T/草一.tsv" | head -8; }
 else
   cp "$D/对拍靶.tsv" "$T/甲"; cp "$T/草一.tsv" "$T/乙"
 fi
+grep -q "错" "$T/讯" "$T/草一.tsv" && { echo "〔香炉报错〕"; grep -h -A3 "错" "$T/讯" "$T/草一.tsv" | head -8; }
+n=$(grep -c "立而未召" "$T/讯"); [ "$n" = 0 ] || echo "〔香炉提醒〕$n 益立而未召（元史所载之率留而不召·见 $T/讯）"
 python3 - "$T/甲" "$T/乙" "$D/恰算登账.tsv" <<'PYX'
 import sys
 甲 = open(sys.argv[1], encoding="utf-8").read().split("\n"); 乙 = open(sys.argv[2], encoding="utf-8").read().split("\n")

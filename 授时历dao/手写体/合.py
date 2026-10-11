@@ -14,4 +14,4 @@ def 有(p): return os.path.exists(os.path.join(根, p))
 取 = lambda n: 选 is None or n in 选
 术 = [读("根率.dao"), 读("助.dao"), 读("算子.dao")] + [读(f"片/{n}·术.dao") for n in 术序 if 取(n) and 有(f"片/{n}·术.dao")]
 拍 = ['兑 "#\\t授時歷对拍\\tv1"\n'] + [读(f"片/{n}·拍.dao") for n in 拍序 if 取(n) and 有(f"片/{n}·拍.dao")]
-open(出, "w", encoding="utf-8").write("\n".join(术) + "\n" + "".join(拍))
+open(出, "w", encoding="utf-8").write("\n".join(术) + "\n" + "".join(拍) + "\n艮 卷终\n")   # 卷尾须「艮 卷终」（1004 起·谦「君子有终」）
