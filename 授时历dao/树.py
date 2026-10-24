@@ -13,13 +13,17 @@ for p in 件:
         函[m.group(1)] = (p, s[m.end():i])
 助 = {"化浮", "整模", "浮模", "整除", "定点", "截整"} | {n for n in 函 if n.startswith("成列")}
 率文 = open(os.path.join(根, "根率.dao"), encoding="utf-8").read()
-根名 = set(re.findall(r'益 "([^"]+)" \{\n    乾 "__果__" [0-9.]+\n\}', 率文))
+根名 = set(re.findall(r'益 "([^"]+)" \{\n    乾 "果" [0-9.]+\n\}', 率文))
+def 召(n):
+    # 立益带号，召益裸名；略过字串与注，亦收行内分支之召。
+    return [c for c in dict.fromkeys(re.findall(
+        r'"(?:\\.|[^"\\])*"|#[^\n]*|(?<!\S)益[ \t]+([^\s"{}]+)', 函[n][1])) if c]
 def 类(n):
     if n in 根名: return "根"
     if 函[n][0] == "根率.dao": return "率"
-    if n.endswith("表") and not re.search(r'益 "(?!化浮|成列)', 函[n][1]): return "表"
+    if n.endswith("表") and all(c == "化浮" or c.startswith("成列") for c in 召(n)): return "表"
     return "术"
-def 调(n): return [c for c in dict.fromkeys(re.findall(r'益 "([^"]+)"', 函[n][1])) if c in 函 and c not in 助 and c != n]
+def 调(n): return [c for c in 召(n) if c in 函 and c not in 助 and c != n]
 def 打(n, 深=0, 已=None):
     已 = set() if 已 is None else 已
     重 = n in 已; 已.add(n)
@@ -29,7 +33,8 @@ def 打(n, 深=0, 已=None):
 def 底(n, 走=None):
     走 = set() if 走 is None else 走
     if n in 走: return set(), 0
-    走.add(n); 根集, 深 = set(), 0
+    # 只截当前路径之环；兄弟分支仍须各自展开，才能求得最长深度。
+    走 = 走 | {n}; 根集, 深 = set(), 0
     for c in 调(n):
         if 类(c) == "根": 根集.add(c); 深 = max(深, 1)
         else:
