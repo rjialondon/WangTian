@@ -50,7 +50,9 @@ sh 香炉成品/取.sh             # 解开道码的器（成品：macOS arm64�
 sh 授时历dao/手写体/验.sh     # 道码手写体与对拍靶逐行比
 ```
 
-验过的平台：macOS arm64、Linux arm64；Linux x86-64 在 qemu 模拟下验过，四种语言之印与 arm64 相同，真机未验。Windows 未试。
+验过的平台：macOS arm64、Linux arm64、Linux x86-64（三者皆在 GitHub 的干净机器上实跑，四种语言之印相同）。
+
+**Windows 请用 WSL**：在 WSL 里按 Linux 的做法跑即可，用的就是 Linux x86-64 的成品包。实测于 Windows Server 2025 上的 WSL 2、Ubuntu 24.04：总复跑与道码诸验皆合。直接在 Windows 上（不经 WSL）跑不通，暂不支持。
 
 本仓于 2026-11-27 从原所在的大仓迁出，独立成仓，沿用原有「望天」分支的历史。GitHub 仓库为 [Wangtian](https://github.com/rjialondon/Wangtian)。
 
@@ -72,7 +74,7 @@ sh 授时历dao/手写体/验.sh     # 道码手写体与对拍靶逐行比
 
 ## 本地运行
 
-以下命令在仓根执行，编译产物放入临时目录。须有 Python 3、Rust 编译器；总复跑另须 C 编译器（`cc`）与 C++17 编译器（`c++`）。只用各语言之标准库，不须 cargo、make、pip。Python 须带完整标准库——Debian 的 `python3-minimal` 缺 `shutil`，可跑 py 版自验，不足以跑内查。实测可过的版本：macOS 上 Python 3.14.7、rustc 1.98.1；Linux arm64 与 x86-64（Debian trixie；x86-64 为 qemu 模拟）上 Python 3.13.5、gcc／g++ 14.2.0、rustc 1.85.1。
+以下命令在仓根执行，编译产物放入临时目录。须有 Python 3、Rust 编译器；总复跑另须 C 编译器（`cc`）与 C++17 编译器（`c++`）。只用各语言之标准库，不须 cargo、make、pip。Python 须带完整标准库——Debian 的 `python3-minimal` 缺 `shutil`，可跑 py 版自验，不足以跑内查。实测可过的版本：macOS 上 Python 3.14.7、rustc 1.98.1；Linux arm64 与 x86-64（Debian trixie；x86-64 为 qemu 模拟）上 Python 3.13.5、gcc／g++ 14.2.0、rustc 1.85.1；GitHub 机器上 Ubuntu 26.04（x86-64）Python 3.14.4、gcc 15.2.0、rustc 1.100.0，Ubuntu 24.04（arm64）Python 3.12.3、gcc 13.3.0，macOS 26（arm64）Python 3.15.2、Apple clang 21.0.0；WSL 2 之 Ubuntu 24.04 上 Python 3.12.3、gcc 13.3.0、rustc 1.75.0。
 
 ```sh
 python3 -B 授时历py/授時歷七章.py
@@ -139,5 +141,5 @@ sh 香炉成品/取.sh           # unpack the prebuilt DaoCode runtime
 sh 授时历dao/手写体/验.sh   # check a DaoCode version against the reference output
 ```
 
-Tested on macOS arm64 and Linux arm64; Linux x86-64 was checked under QEMU emulation only (identical digests), not on real hardware. Windows is untested. Documentation and identifiers are in Chinese by design.
+Tested on macOS arm64, Linux arm64 and Linux x86-64 (clean GitHub-hosted machines, identical digests). On Windows, use WSL and follow the Linux steps (tested: WSL 2, Ubuntu 24.04, on Windows Server 2025); running natively on Windows is not supported. Documentation and identifiers are in Chinese by design.
 Code: Apache-2.0. Prose: CC BY 4.0. Bundled classical texts and the prebuilt runtime have their own terms — see [许可.md](许可.md) and [NOTICE](NOTICE). Author: Jia Runzhang.
