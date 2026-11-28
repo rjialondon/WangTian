@@ -46,11 +46,11 @@
 
 ```sh
 sh 复跑.sh                    # 四种语言从源码编起，互相对拍，并跑内查（须 python3、rustc、cc、c++）
-sh 香炉成品/取.sh             # 解开道码的器（成品，macOS arm64 与 Linux arm64）
+sh 香炉成品/取.sh             # 解开道码的器（成品：macOS arm64、Linux arm64、Linux x86-64）
 sh 授时历dao/手写体/验.sh     # 道码手写体与对拍靶逐行比
 ```
 
-只验过 macOS arm64 与 Linux arm64；x86-64 与 Windows 未试。
+验过的平台：macOS arm64、Linux arm64；Linux x86-64 在 qemu 模拟下验过，四种语言之印与 arm64 相同，真机未验。Windows 未试。
 
 本仓于 2026-11-27 从原所在的大仓迁出，独立成仓，沿用原有「望天」分支的历史。GitHub 仓库为 [Wangtian](https://github.com/rjialondon/Wangtian)。
 
@@ -72,7 +72,7 @@ sh 授时历dao/手写体/验.sh     # 道码手写体与对拍靶逐行比
 
 ## 本地运行
 
-以下命令在仓根执行，编译产物放入临时目录。须有 Python 3、Rust 编译器；总复跑另须 C 编译器（`cc`）与 C++17 编译器（`c++`）。只用各语言之标准库，不须 cargo、make、pip。Python 须带完整标准库——Debian 的 `python3-minimal` 缺 `shutil`，可跑 py 版自验，不足以跑内查。实测可过的版本：macOS 上 Python 3.14.7、rustc 1.98.1；Linux arm64（Debian trixie）上 Python 3.13.5、gcc／g++ 14.2.0、rustc 1.85.1。x86-64 未试。
+以下命令在仓根执行，编译产物放入临时目录。须有 Python 3、Rust 编译器；总复跑另须 C 编译器（`cc`）与 C++17 编译器（`c++`）。只用各语言之标准库，不须 cargo、make、pip。Python 须带完整标准库——Debian 的 `python3-minimal` 缺 `shutil`，可跑 py 版自验，不足以跑内查。实测可过的版本：macOS 上 Python 3.14.7、rustc 1.98.1；Linux arm64 与 x86-64（Debian trixie；x86-64 为 qemu 模拟）上 Python 3.13.5、gcc／g++ 14.2.0、rustc 1.85.1。
 
 ```sh
 python3 -B 授时历py/授時歷七章.py
@@ -110,9 +110,9 @@ python3 -B 内查.py --主阁 /实际路径/藏经阁
 
 ## 道码与外证
 
-道码源码、拼片工具、原句核查、对拍靶及恰算账随仓保留。**道码的器「香炉」以成品随仓，不附源码**：见 `香炉成品/说明.md`。在仓根跑 `sh 香炉成品/取.sh` 解开本机平台的包，四个验器（`授时历dao/验.sh`、`授时历dao/術文體/验.sh`、`授时历dao/手写体/验.sh`、`授时历今修/dao/验.sh`）便能自己找到它；也可用 `XL=/路径/香炉 sh 验.sh` 另指一个，或把香炉放进 `PATH`。找不到香炉时，验器报「未见香炉」并以退出码 2 结束，道码各版仍可读。验器本身要 Python 3。现有 macOS arm64 与 Linux arm64 两包；x86-64 暂无。
+道码源码、拼片工具、原句核查、对拍靶及恰算账随仓保留。**道码的器「香炉」以成品随仓，不附源码**：见 `香炉成品/说明.md`。在仓根跑 `sh 香炉成品/取.sh` 解开本机平台的包，四个验器（`授时历dao/验.sh`、`授时历dao/術文體/验.sh`、`授时历dao/手写体/验.sh`、`授时历今修/dao/验.sh`）便能自己找到它；也可用 `XL=/路径/香炉 sh 验.sh` 另指一个，或把香炉放进 `PATH`。找不到香炉时，验器报「未见香炉」并以退出码 2 结束，道码各版仍可读。验器本身要 Python 3。现有 macOS arm64、Linux arm64、Linux x86-64 三包。
 
-最近一次独立验证（2026-11-28，全新 Linux arm64 容器，Debian trixie）：解开成品后不作任何指定，四个验器退出码皆 0——翻译体、術文體、手写体各 470 行与靶逐字相同，另 1 行为已登账的恰算差；今修 446 行相同，另 3 行已登账。成品指纹见 `香炉成品/说明.md`。香炉仍在演进，更新的香炉可能要求道码源码跟着改写，届时以验器的实际输出为准。
+最近一次独立验证（2026-11-28，全新 Debian trixie 容器，Linux arm64 与 qemu 模拟之 x86-64 各一趟）：解开成品后不作任何指定，四个验器退出码皆 0——翻译体、術文體、手写体各 470 行与靶逐字相同，另 1 行为已登账的恰算差；今修 446 行相同，另 3 行已登账。成品指纹见 `香炉成品/说明.md`。香炉仍在演进，更新的香炉可能要求道码源码跟着改写，届时以验器的实际输出为准。
 
 今修的外证程序另需观测数据，数据不随本仓附带；它可使用指定数据目录或原有缓存，也可联网获取（NASA 的月相表与月食表、SIMBAD 的星位；SIMBAD 主站不通时自动换镜像）；联网须系统带有 CA 证书，Debian 的精简镜像要另装 `ca-certificates`）。2026-11-28 重新取数重算，输出与仓中回执逐字相同。
 
@@ -122,7 +122,7 @@ python3 -B 内查.py --主阁 /实际路径/藏经阁
 
 The classical text, a plain-language reading, the formulas and the code are kept side by side, so every step of the algorithm can be traced back to the sentence it comes from.
 
-- **Original version** — follows the *Yuanshi* text without altering its method; written independently in Rust, C++, C and Python, plus three renderings in DaoCode (a Chinese-keyword language; prebuilt runtime included for macOS arm64 and Linux arm64, source not included).
+- **Original version** — follows the *Yuanshi* text without altering its method; written independently in Rust, C++, C and Python, plus three renderings in DaoCode (a Chinese-keyword language; prebuilt runtime included for macOS arm64, Linux arm64 and Linux x86-64, source not included).
 - **Recalibrated version** (今修) — the formulas are untouched; only thirteen base constants are re-fitted to modern observations.
 
 Three independent checks, all reproducible:
@@ -139,5 +139,5 @@ sh 香炉成品/取.sh           # unpack the prebuilt DaoCode runtime
 sh 授时历dao/手写体/验.sh   # check a DaoCode version against the reference output
 ```
 
-Tested on macOS arm64 and Linux arm64 only. Documentation and identifiers are in Chinese by design.
+Tested on macOS arm64 and Linux arm64; Linux x86-64 was checked under QEMU emulation only (identical digests), not on real hardware. Windows is untested. Documentation and identifiers are in Chinese by design.
 Code: Apache-2.0. Prose: CC BY 4.0. Bundled classical texts and the prebuilt runtime have their own terms — see [许可.md](许可.md) and [NOTICE](NOTICE). Author: Jia Runzhang.
