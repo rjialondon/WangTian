@@ -35,7 +35,7 @@ def 实():
     p = subprocess.run([d + "/r", "--補拍"], capture_output=True,
                        cwd=os.path.join(根, "授时历rust")).stdout
     import hashlib
-    主 = hashlib.md5(subprocess.run(["sort"], input=o, capture_output=True).stdout).hexdigest()
+    主 = hashlib.md5(subprocess.run(["sort"], input=o, capture_output=True, env=dict(os.environ, LC_ALL="C")).stdout).hexdigest()
     補 = hashlib.md5(p).hexdigest()
     return {"主印": 主[:12], "補印": 補[:12],
             "主行": len(o.decode().rstrip("\n").split("\n")),

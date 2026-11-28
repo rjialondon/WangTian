@@ -60,7 +60,7 @@ run1 "測之極"       測之極·验.py       測之極回执.txt
 echo "  〔四〕印 —— 对拍之印"
 echo "     〔四版同印之验在望天根之 复跑.sh；此处只出本版之印〕"
 if [ -f ../授时历cpp/对拍·取py.py ]; then
-    $PY ../授时历cpp/对拍·取py.py | sort > "$T/对拍.生.txt"
+    $PY ../授时历cpp/对拍·取py.py | LC_ALL=C sort > "$T/对拍.生.txt"
     A=$(md5of "$T/对拍.生.txt")
     printf '主对拍 %s\n' "$A" > "$T/印.生.txt"
     sed 's/^/     /' "$T/印.生.txt"

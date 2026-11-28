@@ -158,7 +158,7 @@ if os.path.exists(gen):
     o, e = 跑(os.path.relpath(gen, 根))
     if o.strip():
         实 = md5("\n".join(sorted(o.splitlines())) + "\n")
-        实2 = md5(subprocess.run(["sort"], input=o.encode(), capture_output=True).stdout)
+        实2 = md5(subprocess.run(["sort"], input=o.encode(), capture_output=True, env=dict(os.environ, LC_ALL="C")).stdout)
         记(实2 == 载.get("主对拍"), "实跑·主对拍 md5 合纸所载",
            f"实 {实2[:12]} / 纸 {str(载.get('主对拍'))[:12]}")
 # 補拍
@@ -247,7 +247,7 @@ for _v, _cmd in _造:
     _q = subprocess.run([_b, "--对拍"], capture_output=True)
     if _q.returncode:
         _坏.append(f"{_v} 跑不动（退码 {_q.returncode}）"); continue
-    # 须与纸上所载之法逐字同：`--对拍 | sort | md5`（行各带其换行，全体一次取印）
+    # 须与纸上所载之法逐字同：`--对拍 | LC_ALL=C sort | md5`（行各带其换行，全体一次取印）
     _印[_v] = _h.md5(b"".join(sorted(_q.stdout.splitlines(keepends=True)))).hexdigest()
 if len(set(_印.values())) > 1:
     _坏.append("三版对拍 md5 不一：" + "　".join(f"{k}={v[:8]}" for k, v in _印.items()))

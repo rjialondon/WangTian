@@ -44,9 +44,11 @@ jobs:
 
       - name: 总复跑（四版同印·内查）
         run: |
+          set -o pipefail
           sh 复跑.sh | tee "$RUNNER_TEMP/总复跑.txt"
           # 干净机器上诸器皆备，不该有未验之项；有则算败，不以「皆合」蒙混。
-          if grep -q '〔未验〕' "$RUNNER_TEMP/总复跑.txt"; then echo "❗ 有未验项"; exit 1; fi
+          # 唯「主阁核对」一项例外：主阁在本仓之外，独立仓本无从核。
+          if grep '〔未验〕' "$RUNNER_TEMP/总复跑.txt" | grep -v '主阁核对未执行'; then echo "❗ 有未验项"; exit 1; fi
 
       - name: 取香炉成品
         run: sh 香炉成品/取.sh
