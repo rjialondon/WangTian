@@ -1,0 +1,69 @@
+# 每次推送，在干净的机器上把望天从头验一遍：四版同印、内查、道码三体与今修。
+# 「对天」那把尺（外证）要联网取 NASA 与 SIMBAD 之数，对方偶有不通，故只在手动触发时跑。
+name: 复跑
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      外证:
+        description: 兼跑外证（联网取 NASA／SIMBAD）
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  LANG: C.UTF-8
+  PYTHONUTF8: "1"
+
+jobs:
+  复跑:
+    name: ${{ matrix.名 }}
+    runs-on: ${{ matrix.机 }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { 名: Linux x86-64, 机: ubuntu-latest }
+          - { 名: Linux arm64, 机: ubuntu-24.04-arm }
+          - { 名: macOS arm64, 机: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 本机之器
+        run: |
+          uname -sm
+          rustc --version
+          c++ --version | head -1
+          cc --version | head -1
+          python3 --version
+
+      - name: 总复跑（四版同印·内查）
+        run: |
+          sh 复跑.sh | tee "$RUNNER_TEMP/总复跑.txt"
+          # 干净机器上诸器皆备，不该有未验之项；有则算败，不以「皆合」蒙混。
+          if grep -q '〔未验〕' "$RUNNER_TEMP/总复跑.txt"; then echo "❗ 有未验项"; exit 1; fi
+
+      - name: 取香炉成品
+        run: sh 香炉成品/取.sh
+
+      - name: 道码·翻译版
+        run: sh 授时历dao/验.sh
+      - name: 道码·術文體
+        run: sh 授时历dao/術文體/验.sh
+      - name: 道码·手写体
+        run: sh 授时历dao/手写体/验.sh
+      - name: 道码·今修
+        run: sh 授时历今修/dao/验.sh
+      - name: 道码·数格
+        run: python3 授时历dao/数格·验.py
+
+      - name: 外证（对天·须联网）
+        if: ${{ inputs.外证 }}
+        working-directory: 授时历今修/外证
+        run: |
+          python3 外证.py > "$RUNNER_TEMP/外证.txt"
+          diff "$RUNNER_TEMP/外证.txt" 外证回执.txt
