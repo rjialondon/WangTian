@@ -1,7 +1,7 @@
 # 每次推送，在干净的机器上把望天从头验一遍：四版同印、内查、道码三体与今修。
 # 「对天」那把尺（外证）要联网取 NASA 与 SIMBAD 之数，对方偶有不通，故只在手动触发时跑。
 name: 复跑
-# 表达式（花括号内）只认西文键名，故 matrix 与 inputs 之键用西文。
+# 任务代号与表达式（花括号内）之键只认西文，故 jobs、matrix、inputs 之键用西文；显示之名仍中文。
 
 on:
   push:
@@ -20,7 +20,7 @@ env:
   PYTHONUTF8: "1"
 
 jobs:
-  复跑:
+  fupao:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
