@@ -22,3 +22,14 @@ This product includes software and documentation developed by Jia Runzhang.
   chronology table 编年记 is derived from the DDBC/DILA Time Authority
   Database and redistributed under CC BY-SA 3.0. Per-text attribution and a
   description of changes are in 所携古籍·来路.md.
+
+────────────────────────────────────────────────────────────────
+香炉成品（香炉成品/）不属上述诸约 · The prebuilt Xianglu binaries are licensed separately:
+
+  香炉成品/ 下之成品包，版权归 Jia Runzhang；许下载与运行，不许商用、再发布、改后再发布或出售。
+  条款见 香炉成品/说明.md。Apache-2.0 与 CC BY 4.0 皆不及之。
+
+  The prebuilt binaries under 香炉成品/ are Copyright Jia Runzhang. They may be
+  downloaded and run for personal study, research and reproducing this
+  repository's results, but not used commercially, redistributed, modified
+  for redistribution, or sold. See 香炉成品/说明.md. Neither Apache-2.0 nor CC BY 4.0 applies to them.
