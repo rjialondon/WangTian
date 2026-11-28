@@ -4,9 +4,22 @@
 # 用法：sh 验.sh                      合全部片，比全部
 #       PIAN=五星 sh 验.sh 平合 諸段    只合 基＋五星 片，只比以所给标签起首之行
 set -eu
+# 望天按普通卷验，不继承调用者的鼎权档。
+unset DINGQUAN
 D=$(cd "$(dirname "$0")" && pwd)
-H="${XL:-$D/../../../../道码/不周宫2.0/古蜀草舍/香炉}"
-[ -x "$H" ] || { echo "〔未见香炉〕道码之编译器香炉暂未公开：码可读，暂不可跑。已有香炉者以 XL=/路径/香炉 sh 验.sh 指定。"; exit 2; }
+# 寻香炉之序：① XL 所指 ② PATH 中名「香炉」者 ③ 仓内 香炉成品/解/ 下本机平台之成品。见 香炉成品/说明.md。
+if [ -n "${XL:-}" ]; then
+  H="$XL"
+  [ -x "$H" ] || { echo "〔未见香炉〕XL 所指不在或不可执行：$XL"; exit 2; }
+else
+  H=$(command -v 香炉 2>/dev/null || true)
+  if [ -z "$H" ]; then          # ③ 仓内已解之成品（先跑仓根 sh 香炉成品/取.sh）
+    R="$D"; while [ "$R" != / ] && [ ! -d "$R/香炉成品" ]; do R=$(dirname "$R"); done
+    case "$(uname -s)-$(uname -m)" in Darwin-arm64) P=macos-arm64;; Linux-aarch64|Linux-arm64) P=linux-arm64;; *) P=无;; esac
+    [ -x "$R/香炉成品/解/香炉-$P/香炉" ] && H="$R/香炉成品/解/香炉-$P/香炉"
+  fi
+  [ -n "$H" ] || { echo "〔未见香炉〕无器则道码不可跑（码可读）。取法三：XL=/路径/香炉 sh 验.sh；或置香炉于 PATH；或于仓根 sh 香炉成品/取.sh 解开随仓之成品（所有平台见 香炉成品/说明.md）。"; exit 2; }
+fi
 # 验场保留合件、输出与讯；失败时亦可据此复查。
 T=$(mktemp -d "${TMPDIR:-/tmp}/授时历手写体.XXXXXX")
 echo "（验场：${T}）"
@@ -27,14 +40,10 @@ if ( cd "$T" && "$H" "$T/授時歷.dao" > "$T/草一.tsv" 2>"$T/讯" ); then
 else
   run_status=$?
   echo "〔香炉失败〕退出码 ${run_status}（见 $T/讯）" >&2
-  sed -n '1,20p' "$T/讯" >&2
+  tail -n 40 "$T/讯" >&2
   exit "$run_status"
 fi
-if grep -Eq "错|錯" "$T/讯" "$T/草一.tsv"; then
-  echo "〔香炉报错〕" >&2
-  grep -h -E -A3 "错|錯" "$T/讯" "$T/草一.tsv" | head -8 >&2
-  exit 1
-fi
+# 现役判词以句首字归头；失败依退出码，不以正常文句中的「错」字猜断。
 n=$(grep -c "立而未召" "$T/讯" || :)
 [ "$n" = 0 ] || echo "〔香炉提醒〕$n 益立而未召（元史所载之率留而不召·见 $T/讯）"
 # 标签按字面前缀筛选；账必须逐条对应，比较失败直接返回非零。

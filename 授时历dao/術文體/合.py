@@ -18,9 +18,10 @@ def 有(p): return os.path.exists(os.path.join(根, p))
 片 = {n: 读(f"片/{n}·术.dao") for n in 术序 if 有(f"片/{n}·术.dao")}
 属 = {名: n for n, 文 in 片.items() for 名 in re.findall(r'^益 "([^"]+)"[^\n]*\{', 文, re.M)}
 def 需(文):
-    return {属[名] for 名 in re.findall(r'"(?:\\.|[^"\\])*"|#[^\n]*|(?<!\S)益[ \t]+([^\s"{}]+)', 文) if 名 in 属}
+    # 益带引号立定义；召裸益名才立依赖，召【卦】之库口不属术片。
+    return {属[名] for 名 in re.findall(r'"(?:\\.|[^"\\])*"|#[^\n]*|(?<!\S)召[ \t]+([^\s"{}【]+)', 文) if 名 in 属}
 拍 = ['兑 "#\\t授時歷对拍\\tv1"\n'] + [读(f"片/{n}·拍.dao") for n in 拍序 if 取(n) and 有(f"片/{n}·拍.dao")]
-# 现役香炉开跑前查全卷益调用：所选术片的未走分支也须补齐依赖，拍片仍依人选。
+# 现役香炉开跑前查全卷召益：所选术片的未走分支也须补齐依赖，拍片仍依人选。
 术选 = {n for n in 片 if 取(n)}
 while True:
     依 = 需("\n".join(基 + 拍 + [片[n] for n in 术序 if n in 术选]))

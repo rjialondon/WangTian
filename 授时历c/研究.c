@@ -2,6 +2,9 @@
  *   ./研究 消長率|對照|尺之变|測之極|全
  * 【与推步之码之别】授時歷.c 係**推步**——照原文落码；此件係**研究**——
  *   拿今测之数回头量它。今测值皆係外证（自然之数），非自家互拍。 */
+/* 圓周率取库之 M_PI，不自书其值。M_PI 係 POSIX（XSI）所定、非 ISO C 所有：
+ *   严格 -std=c11 之下须先声明用 POSIX，glibc 方露之（苹果不声明亦露）。此句须居一切 #include 之前。 */
+#define _XOPEN_SOURCE 700
 #include "授時歷.h"
 #include <stdio.h>
 #include <stdlib.h>

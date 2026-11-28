@@ -12,18 +12,24 @@
 
 〔用法〕python3 内查.py　　　　　（列诸条之合否，末行总判）
        python3 内查.py --详　（并列不合之详）
-退出码 0 谓全合。
+       python3 内查.py --主阁 /路径/藏经阁　（另核所携古籍与所指主阁）
+退出码 0 谓已执行检查皆合；主阁缺席另列未验，不计作一致。
+显式指定的主阁不存在，或指向本仓所携古籍，均为不合。
 """
-import os, sys, io, re, json, hashlib, contextlib, subprocess, importlib.util as u
+import os, sys, io, re, json, hashlib, contextlib, subprocess, argparse, importlib.util as u
 
-详 = "--详" in sys.argv
+参数 = argparse.ArgumentParser(description=__doc__)
+参数.add_argument("--详", action="store_true")
+参数.add_argument("--主阁", metavar="目录", help="主枝藏经阁目录；不得指向本仓所携古籍")
+选 = 参数.parse_args()
+详 = 选.详
 此 = os.path.dirname(os.path.abspath(__file__))
 
 def 寻根():
     """本件可居本支之根，亦可居主枝之 观星台/望天 下 —— 逐级上寻其所须。"""
     d = 此
     for _ in range(6):
-        if os.path.exists(os.path.join(d, "歷經原文.tsv")): return d
+        if os.path.exists(os.path.join(d, "歷經", "歷經原文.tsv")): return d
         d = os.path.dirname(d)
     return 此
 根 = 寻根()
@@ -31,7 +37,7 @@ P = lambda *a: os.path.join(根, *a)
 md5 = lambda b: hashlib.md5(b if isinstance(b, bytes) else b.encode()).hexdigest()
 读 = lambda p: open(p, encoding="utf-8").read()
 
-出 = []          # (合否, 条, 详)
+出 = []          # (合否, 条, 详)；None 表示未验，不得计作合。
 def 记(ok, 条, 详文=""): 出.append((ok, 条, 详文))
 
 def 跑(脚, *参):
@@ -44,16 +50,16 @@ def 跑(脚, *参):
 for v in ("py", "cpp", "c", "rust"):
     仓 = P(f"授时历{v}", "歷經原文·对照.md")
     if not os.path.exists(仓): 记(False, f"器生·{v} 对照纸", "仓中无此纸"); continue
-    生, err = 跑("歷經·对照纸·生.py", v)
+    生, err = 跑("歷經/歷經·对照纸·生.py", v)
     if not 生.strip(): 记(False, f"器生·{v} 对照纸", f"生纸之器无输出：{err.strip()[:80]}"); continue
     a, b = md5(生), md5(读(仓))
     记(a == b, f"器生·{v} 对照纸与源齐",
-       f"生 {a[:8]} / 仓 {b[:8]} —— 须 `python3 歷經·对照纸·生.py {v} > 授时历{v}/歷經原文·对照.md`")
+       f"生 {a[:8]} / 仓 {b[:8]} —— 须 `python3 歷經/歷經·对照纸·生.py {v} > 授时历{v}/歷經原文·对照.md`")
 
 # 三行对照纸（古文·白话·码 同页）—— 同属器生之纸，同须随源重生
 for v in ("py", "cpp", "c", "rust"):
-    仓 = P(f"三行对照纸·{v}.md")
-    生, err = 跑("三行·纸·生.py", v)
+    仓 = P(f"歷經/三行对照纸·{v}.md")
+    生, err = 跑("歷經/三行·纸·生.py", v)
     if not os.path.exists(仓):
         # 某版尚未镜入三行者，其纸块数为零，不强求立纸（铺设之期如此）
         import re as _re
@@ -61,11 +67,11 @@ for v in ("py", "cpp", "c", "rust"):
         记(False, f"器生·{v} 三行对照纸", "仓中无此纸而其块不为零"); continue
     a, b = md5(生), md5(读(仓))
     记(a == b, f"器生·{v} 三行对照纸与源齐",
-       f"生 {a[:8]} / 仓 {b[:8]} —— 须 `python3 三行·纸·生.py {v} > 三行对照纸·{v}.md`")
+       f"生 {a[:8]} / 仓 {b[:8]} —— 须 `python3 歷經/三行·纸·生.py {v} > 歷經/三行对照纸·{v}.md`")
 
 # ═══ 二 · 号称同物之件，真同物否 ═════════════════════════════
 同物 = [("自解之词·册.md",
-         ["自解之词·册.md"] + [f"授时历{v}/自解之词·册.md" for v in ("py","cpp","c","rust")])]
+         ["文档/自解之词·册.md"] + [f"授时历{v}/自解之词·册.md" for v in ("py","cpp","c","rust")])]
 for 名, ps in 同物:
     有 = [p for p in ps if os.path.exists(P(p))]
     ms = {md5(读(P(p))) for p in 有}
@@ -103,7 +109,7 @@ for dp, _, fs in os.walk(根):
 #   〔何以不入上之 免〕上之 免 係**按名全局**免；若把这些名全局免了，
 #   将来某张现役之纸误引一件已挪之旧回执，此闸便不报。
 #   **免得越宽，闸越瞎** —— 故此处只免于一件之中。
-史免 = {"说明·望天分支.md": {
+史免 = {"文档/说明·望天分支.md": {
     "四版对拍回执·0919.txt", "四版对拍回执·0920.txt", "授时历rust/四版对拍·0919.txt",
     "本紀朔·天文外证回执·0920.txt", "本紀朔·对拍回执·0920.txt",
     "对拍回执·0919.tsv", "对拍回执·0920.tsv", "跑机回执·0919.txt", "研究回执·0919.txt",
@@ -132,9 +138,9 @@ if 免 and 详:
 # 〔0922 正一误〕旧式取「以 四版对拍回执· 起首之件」之字典序最大者 —— 而 0922 立了
 #   生器 `四版对拍回执·生.py`，「生」排在数字之後，**遂取到了生器本身**，在 .py 里找 md5，
 #   报「纸 None」。**取件之式只认名之首，不认件之类，一添同首之件即错。**今限 .txt。
-回执 = max([P(f) for f in sorted(os.listdir(根))
+回执 = max([P("验算", f) for f in sorted(os.listdir(P("验算")))
             if f.startswith("四版对拍回执·") and f.endswith(".txt")],
-           default=P("四版对拍回执·0922.txt"))
+           default=P("验算/四版对拍回执·0922.txt"))
 if os.path.exists(回执):
     t = 读(回执)
     for k, pat in (("主对拍", r'主対拍[^\n]*?\n(?:\s+\w+\s+([0-9a-f]{32})\s*\n)'),
@@ -156,29 +162,29 @@ if os.path.exists(gen):
         记(实2 == 载.get("主对拍"), "实跑·主对拍 md5 合纸所载",
            f"实 {实2[:12]} / 纸 {str(载.get('主对拍'))[:12]}")
 # 補拍
-if os.path.exists(P("補拍·取py.py")):
-    o, e = 跑("補拍·取py.py")
+if os.path.exists(P("验算/補拍·取py.py")):
+    o, e = 跑("验算/補拍·取py.py")
     if o.strip():
         记(md5(o) == 载.get("補拍"), "实跑·補拍 md5 合纸所载",
            f"实 {md5(o)[:12]} / 纸 {str(载.get('補拍'))[:12]}")
 
 # 歷經九十三术
-o, e = 跑("歷經原文·取.py")
+o, e = 跑("歷經/歷經原文·取.py")
 m = re.search(r'共 (\d+) 术\t有损字者 (\d+) 术', e)
 if m: 记(m.group(1) == "93" and m.group(2) == "0", f"实跑·歷經 {m.group(1)} 术·损字 {m.group(2)}")
 else: 记(False, "实跑·歷經原文·取", (e.strip() or "无输出")[:80])
 
 # 本紀朔：正文·考證·夾注·净靶
-o, e = 跑("本紀朔·取.py")
+o, e = 跑("本紀朔/本紀朔·取.py")
 m = re.search(r'本紀正文 (\d+) 条 · 卷末考證 (\d+) 条 · 正文中夾注 (\d+) 条', e)
 if m:
     记(m.group(3) == "0", f"实跑·本紀朔 正文{m.group(1)}·考證{m.group(2)}·夾注{m.group(3)}",
        "夾注非零 —— 若真有，须查；0919 之「第四层」係幻影，见 本紀朔·夾注.tsv")
 else: 记(False, "实跑·本紀朔·取", (e.strip() or "无输出")[:80])
-o, e = 跑("本紀朔·取.py", "--净")
+o, e = 跑("本紀朔/本紀朔·取.py", "--净")
 m = re.search(r'余 (\d+) 条', o)
 if m:
-    仓净 = P("本紀朔·净靶.tsv")
+    仓净 = P("本紀朔/本紀朔·净靶.tsv")
     n仓 = sum(1 for l in 读(仓净).splitlines() if l and l[0].isdigit()) if os.path.exists(仓净) else -1
     记(int(m.group(1)) == n仓, f"净靶 实跑{m.group(1)} 合仓中{n仓}")
 
@@ -205,7 +211,7 @@ for p in sorted(有件):
 #   〔原〕逐字比对 藏经阁/房/礼部/元史.md 之该行，标点两侧同去（标点係点校层）。
 #   〔白〕係地所拟今语，属後世解释层，本器只验其在否，**不验其对否** ——
 #   白话之对错留给读者自断，这正是三行制之用，不可由自家之器代判。
-_r = subprocess.run([sys.executable, P("三行·查.py")], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("歷經/三行·查.py")], capture_output=True, cwd=根)
 _o = _r.stdout.decode("utf-8", "replace")
 _n = sum(int(m) for m in re.findall(r"三行\s+(\d+) 处", _o))
 记(_r.returncode == 0, f"三行制〔原〕逐字合元史正本（今 {_n} 处）", _o.strip()[-400:])
@@ -214,7 +220,7 @@ _n = sum(int(m) for m in re.findall(r"三行\s+(\d+) 处", _o))
 # 〔不验则有二险〕一係外来读者疑本观转录有失（此形最像抄漏）；
 #   二係本观以一个顺口的解释掩了一处真分歧。故逐处求其在正本之实证：
 #   前半须正是某行之末、後半须正是次行之首；**不得证者留疑，不得并入**。
-_r = subprocess.run([sys.executable, P("夾注劈处·查.py")], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("歷經/夾注劈处·查.py")], capture_output=True, cwd=根)
 _o = _r.stdout.decode("utf-8", "replace")
 _m = re.search(r"行断所致（正本有据）(\d+)\S*\s*留疑 (\d+)", _o)
 记(_r.returncode == 0,
@@ -247,7 +253,7 @@ if len(set(_印.values())) > 1:
     _坏.append("三版对拍 md5 不一：" + "　".join(f"{k}={v[:8]}" for k, v in _印.items()))
 # 〔纸与码相扣〕靶不由本器自定，取自 说明·望天分支.md 所载之数 —— 纸改而码未改，或
 #   码改而纸未改，此条皆红。**此正是本器之本分。**
-_纸 = open(P("说明·望天分支.md"), encoding="utf-8").read()
+_纸 = open(P("文档/说明·望天分支.md"), encoding="utf-8").read()
 _靶 = re.findall(r"\b([0-9a-f]{32})\b", _纸)
 if _印 and _靶 and list(_印.values())[0] not in _靶:
     _坏.append(f"对拍 md5 {list(_印.values())[0]} 不在 说明·望天分支.md 所载之列（纸载 {_靶[0][:8]}…）")
@@ -259,7 +265,7 @@ if _印 and _靶 and list(_印.values())[0] not in _靶:
 #   码一变而未重验，此条即红 —— **哑者之名单最怕陈旧**：
 #   旧单说某率是哑的，而今码已把它接进输出；或旧单没它，而今码把它旁落了。
 #   两者皆令读者以为自己知道何处不可信，其实不知。重验：python3 诸率·哑者·验.py
-_r = subprocess.run([sys.executable, P("诸率·哑者·验.py"), "--核"], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("诸率/诸率·哑者·验.py"), "--核"], capture_output=True, cwd=根)
 记(_r.returncode == 0, "诸率哑者回执配得上当下之码",
    _r.stdout.decode("utf-8", "replace").strip()[-300:])
 
@@ -267,7 +273,7 @@ _r = subprocess.run([sys.executable, P("诸率·哑者·验.py"), "--核"], capt
 # 〔此条所验者〕三行制之中〔白〕不可机验，而**〔式〕可验** ——
 #   一条式子能拿去跑。每式于其变量之域内随机取点二百，两边各算，比其相对差。
 #   **式不合码，必是式错或码错，二者必有一错**；器不替人判其谁错。
-_r = subprocess.run([sys.executable, P("式·验.py")], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("歷經/式·验.py")], capture_output=True, cwd=根)
 _o = _r.stdout.decode("utf-8", "replace")
 _m = re.search(r"── (\d+)／(\d+) 合", _o)
 记(_r.returncode == 0, f"数学式逐点合本码（{_m.group(1) if _m else '?'}／{_m.group(2) if _m else '?'}）",
@@ -280,14 +286,14 @@ _m = re.search(r"── (\d+)／(\d+) 合", _o)
 #     故所得关系正文一概「未言」；**「未言」不等于「隐藏」，更不等于「发现」**。
 #     三十七率相搭得九十四条，**其中必有算术偶合**（刻法 ＝ 歲差 × 8 即其一），
 #     器找得出关系，**分不出哪条有意义**。〕
-_r = subprocess.run([sys.executable, P("諸率·关系·搜.py")], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("诸率/諸率·关系·搜.py")], capture_output=True, cwd=根)
 _o = _r.stdout.decode("utf-8", "replace")
 _m = re.search(r"关系 (\d+) 条皆精确", _o)
-_载 = re.search(r"关系 (\d+) 条皆精确", 读(P("諸率关系回执.txt")))
+_载 = re.search(r"关系 (\d+) 条皆精确", 读(P("诸率/諸率关系回执.txt")))
 记(bool(_m) and bool(_载) and _m.group(1) == _载.group(1),
    f"諸率关系之数合回执（{_m.group(1) if _m else '?'} 条）",
    f"今 {_m.group(1) if _m else '?'} ／ 回执 {_载.group(1) if _载 else '?'}"
-   f" —— 须 `python3 諸率·关系·搜.py --全 > 諸率关系回执.txt`")
+   f" —— 须 `python3 诸率/諸率·关系·搜.py --全 > 诸率/諸率关系回执.txt`")
 
 # ═══ 廿三 · 骨與肉之量，其源未悄然动否 ══════════════════════════
 # 〔此条所验者〕骨肉之量全由「诸率之值 ＋ 各表之长」定，故只核其印。
@@ -296,7 +302,7 @@ _载 = re.search(r"关系 (\d+) 条皆精确", 读(P("諸率关系回执.txt")))
 #     **器慢到没人肯跑，与没有这个器，是一回事。**
 #   〔此器所不能量者已写在其纸头：「优雅」半在结构之简、半在结构管住了多少现象，
 #     後者不量；不齐之目八条只列不判。〕
-_r = subprocess.run([sys.executable, P("骨與肉·量.py"), "--核"], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("诸率/骨與肉·量.py"), "--核"], capture_output=True, cwd=根)
 记(_r.returncode == 0, "骨與肉之量，其源未动",
    _r.stdout.decode("utf-8", "replace").strip()[-200:])
 
@@ -310,11 +316,11 @@ _r = subprocess.run([sys.executable, P("骨與肉·量.py"), "--核"], capture_o
 _节 = ["读者须知", "轴一", "轴二", "名之所自", "本纸不敢说的",
        "〇之一 · 算子", "〇之一之附", "〇之二 · 骨架", "七門", "骨與肉",
        "术之為子", "不齐之目", "本纸所不能量者"]
-_纸回 = 读(P("骨與肉回执.txt"))
+_纸回 = 读(P("诸率/骨與肉回执.txt"))
 _骨 = re.search(r"\*\*必须实测给定者 (\d+) 个\*\*", _纸回)
 _肉 = re.search(r"实测表 \*\*(\d+) 张，共 (\d+) 项\*\*", _纸回)
 for v in ("py", "cpp", "c", "rust"):
-    q = P(f"三行对照纸·{v}.md")
+    q = P(f"歷經/三行对照纸·{v}.md")
     if not os.path.exists(q): continue
     t = 读(q); 缺 = [x for x in _节 if x not in t]
     异 = []
@@ -327,25 +333,25 @@ for v in ("py", "cpp", "c", "rust"):
 # 〔此条所验者〕九十三术几术有式。**此数只可进不可退** ——
 #   退而无人知，则〇之二之纸上仍旧说「七章全毕」，而实已缺。
 #   〔0920 已到 93/93；此後若有术之式被删、或其行号被改而落不到术上，此条即红。〕
-_r = subprocess.run([sys.executable, P("式·验.py")], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("歷經/式·验.py")], capture_output=True, cwd=根)
 _o = _r.stdout.decode("utf-8", "replace")
 _m = re.search(r"覆盖 \*\*(\d+)／(\d+) 术\*\*", _o)
 记(bool(_m) and _m.group(1) == _m.group(2),
    f"式之覆盖（{_m.group(1) if _m else '?'}／{_m.group(2) if _m else '?'} 术）",
-   f"尚有术无式 —— 见 `python3 式·验.py`")
+   f"尚有术无式 —— 见 `python3 歷經/式·验.py`")
 
 # ═══ 廿六 · 术之為子之数合回执否 ═══════════════════════════════
 # 〔此条所验者〕九十三术之中几术兼为零件。**此数由本码之调用自数** ——
 #   码之相唤一变而回执未跟，则〇之二之纸上所列之中层已旧。
 #   〔此层係读法之产物非原文之明言，故只核其数未悄然变，不判其是非。〕
-_r = subprocess.run([sys.executable, P("术之為子·数.py")], capture_output=True, cwd=根)
+_r = subprocess.run([sys.executable, P("歷經/术之為子·数.py")], capture_output=True, cwd=根)
 _o = _r.stdout.decode("utf-8", "replace")
 _m = re.search(r"兼为零件者 (\d+) 术", _o)
-_z = re.search(r"兼为零件者 (\d+) 术", 读(P("术之為子回执.txt")))
+_z = re.search(r"兼为零件者 (\d+) 术", 读(P("歷經/术之為子回执.txt")))
 记(bool(_m) and bool(_z) and _m.group(1) == _z.group(1),
    f"术之為子合回执（{_m.group(1) if _m else '?'} 术）",
    f"今 {_m.group(1) if _m else '?'} ／ 回执 {_z.group(1) if _z else '?'}"
-   f" —— 须 `python3 术之為子·数.py > 术之為子回执.txt`")
+   f" —— 须 `python3 歷經/术之為子·数.py > 歷經/术之為子回执.txt`")
 
 # ═══ 廿七 · 四版之默认输出，其结论须同（**对拍照不出者**）═════════
 # 〔0920 交付前自查所栽·此条之由〕冬至四十八事之靶，py 于 0920 已译曆議之年名（＋1），
@@ -387,20 +393,20 @@ if len({x[1] for x in _出2.values()}) > 1:
 # 〔此条所验者〕交付清单係自各源自数而成（歷經原文·式·校记·术码对照·四版之码）。
 #   **改源而不重生此单，则单言旧而源言新** —— 清单一旦与实物不符，
 #   **比没有清单更坏**：人据之以为某处已有，而实无。
-_生, _err = 跑("交付清单·生.py")
+_生, _err = 跑("文档/交付清单·生.py")
 if not _生.strip():
     记(False, "交付清单与源齐", f"生单之器无输出：{_err.strip()[:100]}")
 else:
-    _a, _b = md5(_生), md5(读(P("交付清单.md")))
+    _a, _b = md5(_生), md5(读(P("文档/交付清单.md")))
     记(_a == _b, "交付清单与源齐",
-       f"生 {_a[:8]} / 仓 {_b[:8]} —— 须 `python3 交付清单·生.py > 交付清单.md`")
+       f"生 {_a[:8]} / 仓 {_b[:8]} —— 须 `python3 文档/交付清单·生.py > 文档/交付清单.md`")
 
 # ═══ 廿九 · rust 头部之「歷經九十三术·總目」与源齐否 ═══════════════
 # 〔此条所立之由 · 0920〕「八十六术」这个数曾手抄入十五处而无一处随源改，
 #   内查 31 条无一条会红 —— 因它们**一致地陈**。今此目立于 rust 头部，
 #   若无一条器去问它，明日它就是第十六处。故立此条：
 #   **目由器生，器跑一遍与仓中所存比对** —— 术名改、码名改、术增术减，此条皆红。
-_目, _err = 跑("術目·生.py")
+_目, _err = 跑("歷經/術目·生.py")
 if not _目.strip():
     记(False, "rust 頭部術目与源齐", f"生目之器无输出：{_err.strip()[:100]}")
 else:
@@ -408,12 +414,12 @@ else:
     _头 = "//  ╔"
     _尾 = "//    改码之後重跑 `python3 術目·生.py --插rust` 即可，其判不隨手而動。"
     if _头 not in _rs or _尾 not in _rs:
-        记(False, "rust 頭部術目与源齐", "rust 头部未见此目 —— 须 `python3 術目·生.py --插rust`")
+        记(False, "rust 頭部術目与源齐", "rust 头部未见此目 —— 须 `python3 歷經/術目·生.py --插rust`")
     else:
         _有 = _rs[_rs.index(_头): _rs.index(_尾) + len(_尾)]
         _a, _b = md5(_目.strip()), md5(_有.strip())
         记(_a == _b, "rust 頭部術目与源齐",
-           f"生 {_a[:8]} / 码中 {_b[:8]} —— 须 `python3 術目·生.py --插rust`")
+           f"生 {_a[:8]} / 码中 {_b[:8]} —— 须 `python3 歷經/術目·生.py --插rust`")
 
 # ═══ 三十 · 四版卷首之行有无在文中再现 ═══════════════════════════
 # 〔此条所立之由 · 0920〕重排把 rust 卷首抄了两遍而 rust 不报错。当时
@@ -421,13 +427,13 @@ else:
 #   「═══ 諸率 ═══」），**是我把那张单子整个当作「皆本次所立之章标」掠过去了**。
 #   故立此条：不靠人眼扫单，器径自判 —— **卷首之行不得在文中再现**。
 #   此器已以昨日未修之 rust 试过，红，退码 1 —— **能照出病，其绿方作数**。
-_q, _err = 跑("卷首重出·查.py")
+_q, _err = 跑("歷經/卷首重出·查.py")
 _m = re.search(r"── (\d+)／(\d+) 版无卷首重出 ──", _q)
 if not _m:
     记(False, "四版卷首无重出", f"查器无输出：{(_err or _q).strip()[:100]}")
 else:
     记(_m.group(1) == _m.group(2), "四版卷首无重出",
-       f"{_m.group(1)}／{_m.group(2)} 版 —— 须 `python3 卷首重出·查.py` 看其详")
+       f"{_m.group(1)}／{_m.group(2)} 版 —— 须 `python3 歷經/卷首重出·查.py` 看其详")
 
 # ═══ 三一 · 函首之引逐字合正本（引文·查）═══════════════════════
 # 〔此条所立之由 · 0921〕铺注第八行逮着「曰／日」一字：正本作「距所求**曰**午中」，
@@ -436,26 +442,26 @@ else:
 #   立 引文·查 首跑 239 处不合 59；逐条眼验，真病二十余处皆已改正，
 #   余八种十四条係「非援引正本」者（本观之语·例句·表列名·撮举之靶名），具名免之。
 #   今 214／214 合，故挂入内查。**引錯一字与算错一步，于读者同等要紧。**
-_引, _err = 跑("引文·查.py")
+_引, _err = 跑("歷經/引文·查.py")
 _m = re.search(r"── (\d+)／(\d+) 合 ──", _引)
 if not _m:
     记(False, "函首之引逐字合正本", f"查器无输出：{(_err or _引).strip()[:100]}")
 else:
     记(_m.group(1) == _m.group(2), "函首之引逐字合正本",
-       f"{_m.group(1)}／{_m.group(2)} —— 须 `python3 引文·查.py` 看其详")
+       f"{_m.group(1)}／{_m.group(2)} —— 须 `python3 歷經/引文·查.py` 看其详")
 
 # ═══ 三二 · 量之名録与源齐否 ═══════════════════════════════════
 # 〔此条所立之由 · 0921〕0920 人问「依赖关系很松散哟」，一查乃知此前所量者是
 #   「唤」不是「倚」—— 元史之术多作「**置**某某」，那個「某某」由唤者遞入，
 #   走参数不走调用，唤之图照不出。故立 量之名録：**某量係某术所產**。
 #   此録係器自四版之实际调用点学得，**非元史明文**；改码即改此録，故须与源齐。
-_録, _err = 跑("量之名録·生.py")
+_録, _err = 跑("诸率/量之名録·生.py")
 if not _録.strip():
     记(False, "量之名録与源齐", f"生録之器无输出：{_err.strip()[:100]}")
 else:
-    _a, _b = md5(_録), md5(读(P("量之名録.md")))
+    _a, _b = md5(_録), md5(读(P("诸率/量之名録.md")))
     记(_a == _b, "量之名録与源齐",
-       f"生 {_a[:8]} / 仓 {_b[:8]} —— 须 `python3 量之名録·生.py > 量之名録.md`")
+       f"生 {_a[:8]} / 仓 {_b[:8]} —— 须 `python3 诸率/量之名録·生.py > 诸率/量之名録.md`")
 
 # ═══ 三三 · 算語之校与源齐否（算語·校）═══════════════════════════
 # 〔此条所立之由 · 0921 人问〕人曰：「你去看一下当时的算术的术语，
@@ -464,20 +470,20 @@ else:
 #   本观旧判「丁·本观所造」之二子（滿去·號）**皆非自造** ——
 #   数书九章「以右定母滿去左行之子」· 九章正負術「同名相除，異名相益」。
 #   **今丁等归零。** 此校既立，算子表之「他書之證」一栏即随算書而动，故须与源齐。
-_算, _err = 跑("算語·校.py")
+_算, _err = 跑("歷經/算語·校.py")
 if not _算.strip():
     记(False, "算語之校与源齐", f"校器无输出：{_err.strip()[:100]}")
 else:
-    _a, _b = md5(_算), md5(读(P("算語·回执.txt")))
+    _a, _b = md5(_算), md5(读(P("歷經/算語·回执.txt")))
     记(_a == _b, "算語之校与源齐",
-       f"生 {_a[:8]} / 仓 {_b[:8]} —— 须 `python3 算語·校.py > 算語·回执.txt`")
+       f"生 {_a[:8]} / 仓 {_b[:8]} —— 须 `python3 歷經/算語·校.py > 歷經/算語·回执.txt`")
 
 # ═══ 三四 · 码中之〔式〕与 歷經·式.tsv 齐否 ═════════════════════
 # 〔此条所立之由 · 0921 人问〕人问「每个部件内，有原文·公式·白话·代码·句注 ——
 #   是这个样子么？」一核乃知**不是**：码内只有〔原〕〔白〕与码，
 #   **式在 歷經·式.tsv 一件之中，不在码内**。今立 式·插.py 补之。
 #   **式之源仍只一处（TSV）**，码中之式由器所生；故二处永不相歧 —— 此条验之。
-_插, _err = 跑("式·插.py", "--rust", "--示")
+_插, _err = 跑("歷經/式·插.py", "--rust", "--示")
 _rs = 读(P("授时历rust/授時歷.rs"))
 _今 = [l for l in _rs.split("\n") if "〔式〕" in l]
 _生 = [l for l in _插.split("\n") if "〔式〕" in l]
@@ -485,7 +491,7 @@ if not _生:
     记(False, "码中之〔式〕与 TSV 齐", f"插器无输出：{(_err or _插).strip()[:100]}")
 else:
     记(len(_今) == len(_生), "码中之〔式〕与 TSV 齐",
-       f"码中 {len(_今)} 条 / TSV 生 {len(_生)} 条 —— 须 `python3 式·插.py --rust`")
+       f"码中 {len(_今)} 条 / TSV 生 {len(_生)} 条 —— 须 `python3 歷經/式·插.py --rust`")
 
 # ═══ 三五 · rust 头部之「式之總目」与 TSV 齐否 ═══════════════════
 # 〔此条所立之由 · 0921 人问「要不要把公式做头部的注释」〕
@@ -493,13 +499,13 @@ else:
 #   **二处同源（歷經·式.tsv）**，故其数须齐：目中之式数 ＝ TSV 之式数。
 import re as _re
 _m目 = _re.search(r"歷經 (\d+) 式 · 總目", _rs)
-_n式 = sum(1 for l in open(P("歷經·式.tsv"), encoding="utf-8")
+_n式 = sum(1 for l in open(P("歷經/歷經·式.tsv"), encoding="utf-8")
            if not l.startswith("#") and l.split("\t")[0].strip().isdigit())
 if not _m目:
-    记(False, "rust 头部之式之總目在否", "头部未见「式之總目」—— 须 `python3 式·插.py --rust --目`")
+    记(False, "rust 头部之式之總目在否", "头部未见「式之總目」—— 须 `python3 歷經/式·插.py --rust --目`")
 else:
     记(int(_m目.group(1)) == _n式, "rust 头部之式之總目与 TSV 齐",
-       f"目载 {_m目.group(1)} 式 / TSV {_n式} 式 —— 须 `python3 式·插.py --rust --目`")
+       f"目载 {_m目.group(1)} 式 / TSV {_n式} 式 —— 须 `python3 歷經/式·插.py --rust --目`")
 
 # ═══ 三六 · 一术函之内，〔經〕〔式〕二层齐否（五层·查）════════════
 # 〔此条所立之由 · 0921 人核「rust 还缺不缺什么」〕一查乃知：
@@ -508,19 +514,19 @@ else:
 #   二层皆补至 91／91。此条验其不复失。
 #   〔〔原〕〔白〕係手铺之活，器不能代，故此条不验之 —— 其齐否另由第三八之二（四版〔原〕之块逐块全同）守之。
 #     〔0922 正〕此注旧作「其缺列于 铺注·清单〈余九函〉」—— 四版今已铺满，彼单亦已挪出本支。〕
-_五, _err = 跑("五层·查.py")
+_五, _err = 跑("歷經/五层·查.py")
 if not _五.strip():
     记(False, "术函之〔經〕〔式〕二层齐", f"查器无输出：{(_err or _五).strip()[:100]}")
 else:
     记("經·式 二层皆齐" in _五, "术函之〔經〕〔式〕二层齐",
-       "须 `python3 經·插.py --rust` 与 `python3 式·插.py --rust --目`")
+       "须 `python3 歷經/經·插.py --rust` 与 `python3 歷經/式·插.py --rust --目`")
 
 # ═══ 三七 · 码中字面之数，有无注为之说话 ═══════════════════════
 # 〔此条所立之由 · 0921〕諸率有哑者之验、數表有外校之靶，**而直接写在码里的数没人管**。
 #   `/ 478.0`、`* 10.0 / 239.0` 之属若写错：四版对拍照不出（四版同误者不照），
 #   三行·查亦不问（它只验注不验码）。0921 一扫即得三处无据，其一（既内分之 4920）
 #   竟是一条**已知分歧之第二落点**，前此只标了第一处。
-_字, _err = 跑("字面数·查.py")
+_字, _err = 跑("歷經/字面数·查.py")
 _m = re.search(r"有据 (\d+)\*\*　\*\*无据 (\d+)", _字) or re.search(r"无据 (\d+)", _字)
 记(bool(_字.strip()) and "无据 0" in _字, "码中字面之数皆有注",
    (_字.strip().split("\n", 3)[-1][:220] if _字.strip() else f"查器无输出：{_err.strip()[:100]}"))
@@ -538,7 +544,7 @@ _m = re.search(r"有据 (\d+)\*\*　\*\*无据 (\d+)", _字) or re.search(r"无�
 #   而其本主 正交二至後限 一块没有。
 #   **「有」和「对」是两个问题，须两个器各问一遍；而只查一版之器，照不出另三版之病。**
 for _v in ("rust", "py", "cpp", "c"):
-    _当, _err = 跑("引之当·查.py", _v)
+    _当, _err = 跑("歷經/引之当·查.py", _v)
     记(bool(_当.strip()) and "段外 0" in _当 and _当.count("不合 0") == 2,
        f"〔原〕之引落在本函之术段内·{_v}（函首所标之行与界亦然）",
        (_当.strip()[-400:] if _当.strip() else f"查器无输出：{_err.strip()[:100]}"))
@@ -579,10 +585,10 @@ for v in ("py", "cpp", "c"):
 #   **跑一百遍还是这句**，其误传入四版说明纸与分支册，凡二日无人知。
 #   **一个把「被验之物」写死在自己肚子里的器，不是验器，是验器的照片。**
 #   今器已改为现场实算，此条守其回执与实跑相合 —— **免它第二次变成照片。**
-_外, _err = 跑("本紀朔·天文外证.py")
+_外, _err = 跑("本紀朔/本紀朔·天文外证.py")
 # 〔0923〕回执之名不再写死：取仓中最新之一份（按日序）；码改而外证当变者，出新日之件，旧件存为当日之账。
-_诸外 = sorted(f for f in os.listdir(根) if re.fullmatch(r"本紀朔·天文外证回执·\d{4}\.txt", f))
-_仓外 = P(_诸外[-1]) if _诸外 else None
+_诸外 = sorted(f for f in os.listdir(P("本紀朔")) if re.fullmatch(r"本紀朔·天文外证回执·\d{4}\.txt", f))
+_仓外 = P("本紀朔", _诸外[-1]) if _诸外 else None
 if not _外.strip():
     记(False, "天文外证之回执合实跑", f"查器无输出：{_err.strip()[:100]}")
 elif not _仓外:
@@ -590,7 +596,7 @@ elif not _仓外:
 else:
     记(md5(_外.strip()) == md5(读(_仓外).strip()), f"天文外证之回执合实跑（{_诸外[-1]}）",
        f"生 {md5(_外.strip())[:8]} / 仓 {md5(读(_仓外).strip())[:8]}"
-       " —— 须 `python3 本紀朔·天文外证.py > 本紀朔·天文外证回执·MMDD.txt`（MMDD 取今日）")
+       " —— 须 `python3 本紀朔/本紀朔·天文外证.py > 本紀朔/本紀朔·天文外证回执·MMDD.txt`（MMDD 取今日）")
 
 # ═══ 三八之五 · 四版各自之复跑回执，合实跑否 ════════════════════
 # 〔此条所立之由 · 0922 人问「各自版本下有自己的复跑，怎么样？还是说望天需要一个总复跑？」〕
@@ -642,7 +648,7 @@ _r6 = subprocess.run(["rustc", "--edition", "2021", "--force-warn", "dead_code",
                      capture_output=True, cwd=P("授时历rust"))
 _死 = set(re.findall(r"function `([^`]+)` is never used", _r6.stderr.decode("utf-8", "replace")))
 _术6 = set()
-for _l in 读(P("歷經·术码对照.tsv")).split("\n"):
+for _l in 读(P("歷經/歷經·术码对照.tsv")).split("\n"):
     if _l.startswith("#"): continue
     _f = _l.split("\t")
     if len(_f) > 3 and _f[3].strip():
@@ -660,21 +666,33 @@ _死术 = sorted(_死 & _术6)
 #   来路之表由 所携古籍·来路·生.py 自各书卷首取之，此条守其与源齐。
 #   〔又一旧人裁，向无闸守〕望天立支时人裁：支内所携之书须与主枝藏经阁**逐字同**（必 diff=0）。
 #   今补此验；**主枝不在（开源後独跑）则略之**，免其报一个与码无关之红。
-_来, _err = 跑("所携古籍·来路·生.py")
-_仓来 = P("所携古籍·来路.md")
+#   〔1127 独立仓〕略者须明列未验；只核本仓可独立使用，不据缺席称与主阁一致。
+#   --主阁 为显式核对：错指、缺席及指回本仓皆不合，不降为略过。
+_来, _err = 跑("文档/所携古籍·来路·生.py")
+_仓来 = P("文档/所携古籍·来路.md")
 记(bool(_来.strip()) and os.path.exists(_仓来) and md5(_来) == md5(读(_仓来)),
-   "所携古籍·来路之表与源齐", "须 `python3 所携古籍·来路·生.py > 所携古籍·来路.md`")
-_主阁 = os.path.normpath(os.path.join(根, "..", "..", "藏经阁"))
-if os.path.isdir(_主阁):
+   "所携古籍·来路之表与源齐", "须 `python3 文档/所携古籍·来路·生.py > 文档/所携古籍·来路.md`")
+_本阁 = os.path.realpath(P("藏经阁"))
+_主阁 = os.path.realpath(os.path.expanduser(选.主阁)) if 选.主阁 is not None else \
+        os.path.realpath(os.path.join(根, "..", "..", "藏经阁"))
+if _主阁 == _本阁:
+    记(False, "主阁核对不可与本仓自比", f"所指主阁即本仓所携古籍：{_主阁}")
+elif os.path.isdir(_主阁):
     _异 = []
+    _比数 = 0
     for _d, _, _fs in os.walk(P("藏经阁")):
         for _f in _fs:
+            _比数 += 1
             _p = os.path.join(_d, _f); _r = os.path.relpath(_p, P("藏经阁"))
             _m = os.path.join(_主阁, _r)
             if not os.path.exists(_m) or open(_p, "rb").read() != open(_m, "rb").read(): _异.append(_r)
-    记(not _异, "所携古籍与主枝藏经阁逐字同", "异者：" + "·".join(_异[:6]))
+    记(_比数 > 0 and not _异, f"所携古籍与主枝藏经阁逐字同（{_比数} 件）",
+       "本仓无所携古籍可比" if not _比数 else "异者：" + "·".join(_异[:6]))
+elif 选.主阁 is not None:
+    记(False, "指定的主阁目录不存在", _主阁)
 else:
-    记(True, "所携古籍与主枝藏经阁逐字同（主枝不在，略）")
+    记(None, "主阁核对未执行（主阁不在；未判逐字同）",
+       "默认主阁：" + _主阁 + "；可用 --主阁 指定独立主阁目录")
 
 # ═══ 三八之三 · 四版说明纸上之数与名，合实否 ══════════════════
 # 〔此条所立之由 · 0922 人令〕人令「整理四个语言的说明纸吧，**应该是很陈旧了**」——
@@ -685,7 +703,7 @@ else:
 #   **码有内查守着，纸一向没有** —— 於是纸与码分了家，而读纸的人不知道。
 #   〔今纸上不复写死「自洽 N 条」〕此数依尺而异，故改书其尺与实跑之法 ——
 #   **不可问之事，不立为闸**。
-_纸, _err = 跑("说明纸·查.py")
+_纸, _err = 跑("文档/说明纸·查.py")
 记(bool(_纸.strip()) and "4／4 纸合实" in _纸,
    "四版说明纸上之印与名合实",
    (_纸.strip()[-400:] if _纸.strip() else f"查器无输出：{_err.strip()[:100]}"))
@@ -714,13 +732,13 @@ _无题框 = sum(1 for l in _框 if "《" not in l)
 #   〔原〕一层遂由白文本改作**校勘本**。既改其制，即须有器守之：
 #   ① 四版之校须同（一版改而三版未跟即漏）② 校字须与原字异（「甲（＊甲）」係手误）。
 #   〔何以不验「校得对不对」〕那是文义之事，器判不了，归人读，其说在《自解之词·册》。
-_校, _err = 跑("校字·查.py")
+_校, _err = 跑("歷經/校字·查.py")
 记(bool(_校.strip()) and "❗" not in _校 and "四版不齐者" not in _校,
    "〔原〕之校括四版齐·校字与原字异",
    (_校.strip()[-300:] if _校.strip() else f"查器无输出：{_err.strip()[:100]}"))
 if _校.strip():
     _m = re.search(r"校凡 \*\*(\d+)\*\*", _校)
-    if _m: print(f"       〔今校 {_m.group(1)} 条〕详见 `python3 校字·查.py`")
+    if _m: print(f"       〔今校 {_m.group(1)} 条〕详见 `python3 歷經/校字·查.py`")
 
 # ═══ 四一 · 卷末之《展之目》与源齐否 ═══════════════════════════
 # 〔此条所立之由 · 0921 人令〕人令「贴出来做展示，让看代码的人明明白白知道，
@@ -732,7 +750,7 @@ if _校.strip():
 for _v, _路 in (("rust", "授时历rust/授時歷.rs"), ("py", "授时历py/授時歷七章.py"),
                 ("cpp", "授时历cpp/授時歷.hpp"), ("c", "授时历c/授時歷.c")):
     _符 = "#" if _v == "py" else "//"
-    _展, _err = 跑("展目·生.py", f"--版{_v}")
+    _展, _err = 跑("歷經/展目·生.py", f"--版{_v}")
     if not _展.strip():
         记(False, f"卷末展之目·{_v} 与源齐", f"生目之器无输出：{_err.strip()[:100]}"); continue
     _码 = 读(P(_路))
@@ -740,7 +758,7 @@ for _v, _路 in (("rust", "授时历rust/授時歷.rs"), ("py", "授时历py/授
     _尾 = (f"{_符}    嵌与根由器查**本版**（{_v}）之源。"
            f"改码之後重跑 `python3 展目·生.py --插{_v}` 即可。")
     if _头 not in _码 or _尾 not in _码:
-        记(False, f"卷末展之目·{_v} 与源齐", f"卷末未见此目 —— 须 `python3 展目·生.py --插{_v}`")
+        记(False, f"卷末展之目·{_v} 与源齐", f"卷末未见此目 —— 须 `python3 歷經/展目·生.py --插{_v}`")
         continue
     _有展 = _码[_码.index(_头): _码.index(_尾) + len(_尾)]
     记(md5(_展.strip()) == md5(_有展.strip()) and "❗" not in _展,
@@ -753,7 +771,7 @@ for _v, _路 in (("rust", "授时历rust/授時歷.rs"), ("py", "授时历py/授
 #   係把 元史:23741 一术展到无可展之形（只剩根数·四则·查表之洞）。
 #   **此形若不验，便是一篇好看的假话** —— 而它偏偏最能唬人（看着比原式还清楚）。
 #   故立此条：`祖公式·验.py` 以其形实算，与本码逐年相比；不合即红。
-_祖, _err = 跑("祖公式·验.py")
+_祖, _err = 跑("验算/祖公式·验.py")
 记(bool(_祖.strip()) and "分毫不差" in _祖, "祖公式与本码逐年分毫不差",
    (_祖.strip()[:300] if _祖.strip() else f"验器无输出：{_err.strip()[:100]}"))
 
@@ -762,12 +780,18 @@ W = "═" * 74
 print(W); print("  内查 —— 纸与码、纸与纸、纸与实跑，齐否"); print(W)
 print(f"  根：{根}\n")
 坏 = 0
+未验 = 0
 for ok, 条, d in 出:
+    if ok is None:
+        未验 += 1
+        print(f"  〔未验〕{条}")
+        if d: print(f"       {d}")
+        continue
     print(f"  {'✅' if ok else '❗'} {条}")
     if not ok:
         坏 += 1
         if d and (详 or True): print(f"       {d}")
-print(f"\n  ── {len(出)-坏}／{len(出)} 合 ──")
+print(f"\n  ── {len(出)-坏-未验}／{len(出)-未验} 已验项合；未验 {未验} 项 ──")
 if 坏:
     print("""
   〔此器之限〕它只判机器能判者 —— 器生之纸与源齐否 · 同物之件真同物否 ·
