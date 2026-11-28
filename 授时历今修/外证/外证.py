@@ -3,7 +3,7 @@
 #   数据不随仓：首跑自取于下列之址，存于 --数据 所指之目录（默认系统临时目录下「授时历今修·外证数据」）。
 #   NASA 月相表  https://eclipse.gsfc.nasa.gov/phase/phasesNNNN.html
 #   NASA 月食表  https://eclipse.gsfc.nasa.gov/LEcat5/LENNNN-NNNN.html（亦取其所附之 ΔT）
-#   SIMBAD       https://simbad.cds.unistra.fr/simbad/sim-script（箕宿距星 γ Sgr 于各年代之 FK5 平位）
+#   SIMBAD       https://simbad.cds.unistra.fr/simbad/sim-script（箕宿距星 γ Sgr 于各年代之 FK5 平位；不通则换 simbad.cfa.harvard.edu）
 #   冬至真时：以日行公式（Meeus 低精度式）求太阳视黄经 270° 之力学时，减 NASA 所附 ΔT。
 import os, re, sys, math, tempfile, urllib.request, urllib.parse, importlib.util as u, io, contextlib
 
@@ -27,7 +27,14 @@ def 取(名, 址, 数据=None):
         for k in ("0001-0100", "0101-0200", "0201-0300", "1201-1300", "1301-1400", "1601-1700", "1801-1900", "2001-2100")}
 年代 = {1280: "1280.96", 1600: "1599.97", 2000: "1999.97", 2025: "2024.97"}
 脚本 = "output console=off script=off\n" + "".join(f'format object "{y}|%COO(d;A D;FK5;J{e};{e})"\nquery id gam Sgr\n' for y, e in 年代.items())
-星文 = 取("simbad_gamSgr.txt", "https://simbad.cds.unistra.fr/simbad/sim-script", urllib.parse.urlencode({"script": 脚本}).encode())
+星文 = None
+for 站 in ("https://simbad.cds.unistra.fr", "https://simbad.cfa.harvard.edu"):      # 主站不通则换哈佛镜像
+    try:
+        星文 = 取("simbad_gamSgr.txt", 站 + "/simbad/sim-script", urllib.parse.urlencode({"script": 脚本}).encode()); break
+    except OSError as 误:
+        print(f"〔SIMBAD 不通〕{站}：{误}", file=sys.stderr)
+if 星文 is None:
+    sys.exit("〔外证未成〕SIMBAD 主站与镜像皆不通，箕宿距星之位取不到；NASA 之表已存于 " + 据 + "，稍后再跑即可。")
 箕 = {int(m.group(1)): float(m.group(2)) for m in re.finditer(r"^(\d{4})\|(\S+)", 星文, re.M)}
 
 月名 = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}

@@ -2,7 +2,7 @@
 
 把《授时历》的古文、白话、公式和代码并列保存，让读者能够顺着出处复核，也能直接取用实现。
 
-2026-11-27 从道观的观星台迁出，沿用原有「望天」分支历史。迁移前的完整基线为 `371811aa`。GitHub 仓库为 [Wangtian](https://github.com/rjialondon/Wangtian)。
+2026-11-27 从原所在的大仓迁出，独立成仓，沿用原有「望天」分支的历史。GitHub 仓库为 [Wangtian](https://github.com/rjialondon/Wangtian)。
 
 ## 从哪里读
 

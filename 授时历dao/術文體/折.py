@@ -60,6 +60,8 @@ def 折表(行):
     return 出
 
 if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit("用法：python3 折.py 源目录 出目录   （源、出皆含 片/*.dao；只折 片/ 下之件）")
     源, 出目 = sys.argv[1], sys.argv[2]
     os.makedirs(os.path.join(出目, "片"), exist_ok=True)
     前 = 后 = 0
