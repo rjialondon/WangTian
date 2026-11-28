@@ -15,7 +15,7 @@ else
   H=$(command -v 香炉 2>/dev/null || true)
   if [ -z "$H" ]; then          # ③ 仓内已解之成品（先跑仓根 sh 香炉成品/取.sh）
     R="$D"; while [ "$R" != / ] && [ ! -d "$R/香炉成品" ]; do R=$(dirname "$R"); done
-    case "$(uname -s)-$(uname -m)" in Darwin-arm64) P=macos-arm64;; Linux-aarch64|Linux-arm64) P=linux-arm64;; *) P=无;; esac
+    case "$(uname -s)-$(uname -m)" in Darwin-arm64) P=macos-arm64;; Linux-aarch64|Linux-arm64) P=linux-arm64;; Linux-x86_64|Linux-amd64) P=linux-x86_64;; *) P=无;; esac
     [ -x "$R/香炉成品/解/香炉-$P/香炉" ] && H="$R/香炉成品/解/香炉-$P/香炉"
   fi
   [ -n "$H" ] || { echo "〔未见香炉〕无器则道码不可跑（码可读）。取法三：XL=/路径/香炉 sh 验.sh；或置香炉于 PATH；或于仓根 sh 香炉成品/取.sh 解开随仓之成品（所有平台见 香炉成品/说明.md）。"; exit 2; }

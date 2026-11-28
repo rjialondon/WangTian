@@ -225,7 +225,7 @@ def 取参考(入口, 今修):
 def 主():
     # 寻香炉之序同四验器：XL 所指 → PATH 中之「香炉」→ 仓内已解之成品（sh 香炉成品/取.sh）
     import platform as 平台, shutil as 寻器
-    台 = {("Darwin", "arm64"): "macos-arm64", ("Linux", "aarch64"): "linux-arm64", ("Linux", "arm64"): "linux-arm64"}.get((平台.system(), 平台.machine()), "无")
+    台 = {("Darwin", "arm64"): "macos-arm64", ("Linux", "aarch64"): "linux-arm64", ("Linux", "arm64"): "linux-arm64", ("Linux", "x86_64"): "linux-x86_64", ("Linux", "amd64"): "linux-x86_64"}.get((平台.system(), 平台.machine()), "无")
     候 = 环境.environ.get("XL") or 寻器.which("香炉") or str(望天 / "香炉成品" / "解" / f"香炉-{台}" / "香炉")
     炉 = 路径(候).expanduser().resolve()
     if not 炉.is_file() or not 环境.access(炉, 环境.X_OK):

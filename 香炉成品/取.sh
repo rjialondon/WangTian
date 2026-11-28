@@ -7,6 +7,7 @@ D=$(cd "$(dirname "$0")" && pwd)
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) P=macos-arm64 ;;
   Linux-aarch64|Linux-arm64) P=linux-arm64 ;;
+  Linux-x86_64|Linux-amd64) P=linux-x86_64 ;;
   *) echo "〔无成品〕本机平台 $(uname -s)-$(uname -m) 暂无香炉成品"; exit 2 ;;
 esac
 F="$D/香炉-$P.tgz"
