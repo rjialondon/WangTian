@@ -1,6 +1,6 @@
 # 望天
 
-**English summary below ↓ · [English](#english)**
+[English summary ↓](#english)
 
 《授时历》是元代郭守敬等人在 1280 年编成的历法，术文载于《元史·曆志》。
 本仓把它的古文、白话、公式和代码并列保存：每一行算法都能顺着出处回到原书的那一句，也能直接拿去算。
