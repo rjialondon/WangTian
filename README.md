@@ -1,8 +1,58 @@
 # 望天
 
-把《授时历》的古文、白话、公式和代码并列保存，让读者能够顺着出处复核，也能直接取用实现。
+**English summary below ↓ · [English](#english)**
 
-2026-11-27 从原所在的大仓迁出，独立成仓，沿用原有「望天」分支的历史。GitHub 仓库为 [Wangtian](https://github.com/rjialondon/Wangtian)。
+《授时历》是元代郭守敬等人在 1280 年编成的历法，术文载于《元史·曆志》。
+本仓把它的古文、白话、公式和代码并列保存：每一行算法都能顺着出处回到原书的那一句，也能直接拿去算。
+
+仓里有两套东西，分开放：
+
+- **原文版**：照《元史》术文落码，一字不改其法，用四种语言各写一遍（Rust、C++、C、Python），另有三种道码写法。用来校书、上推古代。
+- **今修版**：公式一条不动，只把十三个根数用今天的天文实测重新校准。用来看古法的公式在今天还能走多准。
+
+## 凭什么信
+
+三把尺，各管一件事，都可以自己跑：
+
+| 尺 | 管什么 | 怎么验 |
+|---|---|---|
+| **对书** | 码有没有偷换原文的意思 | 道码每行挂着《元史》原句，检查器逐字核对（術文體 389 句、手写体 383 句全合） |
+| **对自家** | 有没有写错 | 四种语言逐行对拍，印相同；道码各版与之逐行比，差在哪一行、为什么差，逐条登账 |
+| **对天** | 古人的数量得准不准 | 拿 NASA 的月相表、月食表与 SIMBAD 的星位去量 |
+
+前两把尺只证明实现自洽，不证明天文精度；精度只看第三把。
+
+## 今修准到什么程度
+
+与 NASA、SIMBAD 相比（单位：小时；定数用一段年代，检验用另一段，防止只凑准一头）：
+
+| 项 | 原文 | 今修 |
+|---|---|---|
+| 定朔 1205–1395 均方根 | 0.92 | **0.26** |
+| 定朔 2002–2030 均方根（检验段） | 1.70 | **0.72** |
+| 冬至 公元 1–280 平均偏差 | −18.3 | **+0.01** |
+| 冬至 1650–1700 平均偏差（检验段） | −6.6 | **+0.06** |
+| 冬至 1800–1850 平均偏差（检验段） | −10.8 | **+0.07** |
+| 冬至 2001–2030 平均偏差 | −17.8 | **+0.06** |
+| 冬至点距箕宿距星 1280–2025 | ≤0.33 度 | **≤0.02 度** |
+| 月食 1205–1395 食甚均方根 | 0.88 | **0.24** |
+| 月食 1205–1395 报中（NASA 本影食 291 次） | 262 | **268** |
+
+原文的「百年消長」一项，形式被外证证为对，量大了约十二倍：原文每百年消長一分，今修为 0.0832 分（历法之一分是万分之一日，合今 8.64 秒）。
+数补不上的也照实列着：月亮的出差、黄白交点的摆动、近日点的移动、宿度随岁差的变化——原公式里本来没有，本仓只指出，不硬补。
+详见 [授时历今修/说明](授时历今修/说明.md)。上表可重算：`python3 -B 授时历今修/外证/外证.py`（联网自取数据；2026-11-28 重取重算，与仓中回执逐字相同）。
+
+## 三条命令先跑起来
+
+```sh
+sh 复跑.sh                    # 四种语言从源码编起，互相对拍，并跑内查（须 python3、rustc、cc、c++）
+sh 香炉成品/取.sh             # 解开道码的器（成品，macOS arm64 与 Linux arm64）
+sh 授时历dao/手写体/验.sh     # 道码手写体与对拍靶逐行比
+```
+
+只验过 macOS arm64 与 Linux arm64；x86-64 与 Windows 未试。
+
+本仓于 2026-11-27 从原所在的大仓迁出，独立成仓，沿用原有「望天」分支的历史。GitHub 仓库为 [Wangtian](https://github.com/rjialondon/Wangtian)。
 
 ## 从哪里读
 
@@ -62,6 +112,32 @@ python3 -B 内查.py --主阁 /实际路径/藏经阁
 
 道码源码、拼片工具、原句核查、对拍靶及恰算账随仓保留。**道码的器「香炉」以成品随仓，不附源码**：见 `香炉成品/说明.md`。在仓根跑 `sh 香炉成品/取.sh` 解开本机平台的包，四个验器（`授时历dao/验.sh`、`授时历dao/術文體/验.sh`、`授时历dao/手写体/验.sh`、`授时历今修/dao/验.sh`）便能自己找到它；也可用 `XL=/路径/香炉 sh 验.sh` 另指一个，或把香炉放进 `PATH`。找不到香炉时，验器报「未见香炉」并以退出码 2 结束，道码各版仍可读。验器本身要 Python 3。现有 macOS arm64 与 Linux arm64 两包；x86-64 暂无。
 
-最近一次独立验证（2026-11-28，Linux arm64 容器，Debian trixie）：本仓提交 `b9d5260`，香炉取自道码提交 `b63e130e9`，成品指纹（sha256 前 16 位）香炉 `1dbb9179577e0dba`、刀器 `509cc22edd883caa`、画皮器 `5c270ca9852843c0`。四个验器退出码皆 0：翻译体、術文體、手写体各 470 行与靶逐字相同，另 1 行为已登账的恰算差；今修 446 行相同，另 3 行已登账。香炉仍在演进，更新的香炉可能要求道码源码跟着改写，届时以验器的实际输出为准。
+最近一次独立验证（2026-11-28，全新 Linux arm64 容器，Debian trixie）：解开成品后不作任何指定，四个验器退出码皆 0——翻译体、術文體、手写体各 470 行与靶逐字相同，另 1 行为已登账的恰算差；今修 446 行相同，另 3 行已登账。成品指纹见 `香炉成品/说明.md`。香炉仍在演进，更新的香炉可能要求道码源码跟着改写，届时以验器的实际输出为准。
 
-今修的外证程序另需观测数据，数据不随本仓附带；它可使用指定数据目录或原有缓存，也可按程序原有方式联网获取。本次迁移没有重新下载或重新认证这些外证数据。
+今修的外证程序另需观测数据，数据不随本仓附带；它可使用指定数据目录或原有缓存，也可联网获取（NASA 的月相表与月食表、SIMBAD 的星位；SIMBAD 主站不通时自动换镜像）。2026-11-28 重新取数重算，输出与仓中回执逐字相同。
+
+## English
+
+**Wangtian** ("gazing at the sky") is a line-by-line reconstruction of the *Shoushi li* (授時曆, "Season-Granting Calendar"), the Chinese calendrical system completed in 1280 by Guo Shoujing and colleagues and preserved in the *History of Yuan* (元史·曆志).
+
+The classical text, a plain-language reading, the formulas and the code are kept side by side, so every step of the algorithm can be traced back to the sentence it comes from.
+
+- **Original version** — follows the *Yuanshi* text without altering its method; written independently in Rust, C++, C and Python, plus three renderings in DaoCode (a Chinese-keyword language; prebuilt runtime included for macOS arm64 and Linux arm64, source not included).
+- **Recalibrated version** (今修) — the formulas are untouched; only thirteen base constants are re-fitted to modern observations.
+
+Three independent checks, all reproducible:
+
+1. **Against the book** — each DaoCode line carries the *Yuanshi* sentence it implements; a checker matches them character by character.
+2. **Against itself** — the four language versions are diffed line by line and must produce identical digests.
+3. **Against the sky** — results are compared with NASA lunar-phase and eclipse catalogues and SIMBAD star positions. Only this check says anything about astronomical accuracy.
+
+With recalibrated constants, the RMS error of true new moons over 1205–1395 falls from 0.92 h to 0.26 h; the mean winter-solstice error for 2001–2030 falls from −17.8 h to +0.06 h; lunar-eclipse mid-times improve from 0.88 h to 0.24 h RMS. Constants were fitted on some eras and checked on others. Effects absent from the original formulas (evection, nodal oscillation, perihelion drift) are documented, not patched.
+
+```sh
+sh 复跑.sh                  # build all four versions from source, cross-check, run the internal audit
+sh 香炉成品/取.sh           # unpack the prebuilt DaoCode runtime
+sh 授时历dao/手写体/验.sh   # check a DaoCode version against the reference output
+```
+
+Tested on macOS arm64 and Linux arm64 only. Documentation and identifiers are in Chinese by design.
+Code: Apache-2.0. Prose: CC BY 4.0. Bundled classical texts and the prebuilt runtime have their own terms — see [许可.md](许可.md) and [NOTICE](NOTICE). Author: Jia Runzhang.

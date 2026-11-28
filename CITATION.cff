@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this reconstruction or its verification tools, please cite it as below."
+type: software
+title: "Wangtian: a line-by-line reconstruction of the Shoushi calendar (授時曆, 1280) in four languages, with a recalibrated version checked against modern observations"
+authors:
+  - family-names: "Jia"
+    given-names: "Runzhang"
+repository-code: "https://github.com/rjialondon/Wangtian"
+license: Apache-2.0
+date-released: "2026-11-28"
+keywords:
+  - Shoushi calendar
+  - Chinese calendar
+  - Guo Shoujing
+  - history of astronomy
+  - lunisolar calendar
+  - Yuanshi
