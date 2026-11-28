@@ -70,3 +70,62 @@ jobs:
         run: |
           python3 外证.py > "$RUNNER_TEMP/外证.txt"
           diff "$RUNNER_TEMP/外证.txt" 外证回执.txt
+
+  # ── 试验：Windows。红了不算整体败，只为摸清 Windows 上差在哪。──
+  windows:
+    name: Windows x86-64（试验·四版）
+    runs-on: windows-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: 换行不许改
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: 本机之器
+        run: |
+          uname -sm
+          for x in rustc c++ cc gcc g++ python3 python md5sum sort; do printf '%-8s %s\n' "$x" "$(command -v $x || echo 无)"; done
+          rustc --version || true
+          python3 --version || true
+      - name: 总复跑（四版同印·内查）
+        run: sh 复跑.sh
+
+  windows-wsl:
+    name: Windows＋WSL（试验·四版与道码）
+    runs-on: windows-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    defaults:
+      run:
+        shell: wsl-bash {0}
+    steps:
+      - name: 换行不许改
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: Vampire/setup-wsl@v5
+        with:
+          distribution: Ubuntu-24.04
+          additional-packages: rustc gcc g++ python3 libcurl4t64 libedit2
+      - name: 本机之器
+        run: |
+          uname -a
+          pwd
+          rustc --version; cc --version | head -1; python3 --version
+      - name: 总复跑（四版同印·内查）
+        run: sh 复跑.sh
+      - name: 取香炉成品（Linux x86-64 之包）
+        run: sh 香炉成品/取.sh
+      - name: 道码·翻译版
+        run: sh 授时历dao/验.sh
+      - name: 道码·術文體
+        run: sh 授时历dao/術文體/验.sh
+      - name: 道码·手写体
+        run: sh 授时历dao/手写体/验.sh
+      - name: 道码·今修
+        run: sh 授时历今修/dao/验.sh
+      - name: 道码·数格
+        run: python3 授时历dao/数格·验.py
