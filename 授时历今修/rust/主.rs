@@ -252,6 +252,11 @@ fn 对拍() {
         let _ = writeln!(o, "定朔\t{:.4}\t{:.4}\t{:.8}\t{}\t{:.8}\t{}\t{:.4}\t{:.6}",
                          s.經, s.定, s.盈縮, s.盈否 as i32, s.遲疾, s.疾否 as i32, s.行度, s.改正);
     }
+    for 年 in [1281, 1283, 1289, 1290, 1292, 1303, 1314] {
+        for 位 in 年内月朔(年, 原文) {
+            let _ = writeln!(o, "年内月朔\t{}\t{}\t{}\t{:.4}", 年, 位.月, 位.閏 as i32, 位.定朔);
+        }
+    }
     for (j, (日, 分)) in 次氣(1281, 原文, 24).iter().enumerate() {
         let _ = writeln!(o, "次氣\t{}\t{}\t{:.4}", j, 日, 分);
     }
@@ -589,13 +594,14 @@ fn main() {
                  if s.疾否 {"疾"} else {"遲"}, s.遲疾, s.行度, s.改正 / 日周 as f64,
                  干支((s.定 / 日周 as f64) as i64 % 60), 刻时(s.定.rem_euclid(日周 as f64)));
     }
-    let (见, 错) = unsafe { (移见.iter().filter(|&&x| x).count(), 不合) };
+    let (已见, 错) = unsafe { (移见, 不合) };
+    let 见 = 已见.iter().filter(|&&x| x).count();
     let _ = (p, t);
     if 见 == 今移.len() && 错 == 0 {
         println!("\n   ── 今修所移 {}/{}（皆登记）　不合 0 ──", 见, 今移.len());
         std::process::exit(0);
     }
-    let 漏: Vec<&str> = 今移.iter().enumerate().filter(|(i, _)| unsafe { !移见[*i] }).map(|(_, x)| x.0).collect();
+    let 漏: Vec<&str> = 今移.iter().enumerate().filter(|(i, _)| !已见[*i]).map(|(_, x)| x.0).collect();
     println!("\n   ❗ 自检不净：不合 {}　登记而未见 {:?}", 错, 漏);
     std::process::exit(1);
 }

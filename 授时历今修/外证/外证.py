@@ -37,6 +37,9 @@ if 星文 is None:
     sys.exit("〔外证未成〕SIMBAD 主站与镜像皆不通，箕宿距星之位取不到；NASA 之表已存于 " + 据 + "，稍后再跑即可。")
 箕 = {int(m.group(1)): float(m.group(2)) for m in re.finditer(r"^(\d{4})\|(\S+)", 星文, re.M)}
 
+if 箕.keys() != 年代.keys():
+    sys.exit("〔外证未成〕SIMBAD 未返回四个年代的完整星位，请核对数据目录。")
+
 月名 = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
 def 历日(Y, M, D):
     a = (14 - M) // 12; y = Y + 4800 - a; m = M + 12 * a - 3
@@ -64,7 +67,13 @@ def 读食(文):
                    m.group(8), int(m.group(7))))
     return 出
 真朔 = 读朔(月相["1201"]) + 读朔(月相["1301"]); 今朔 = 读朔(月相["2001"])
-诸食 = [x for 文 in 月食.values() for x in 读食(文)]
+诸食 = []
+for 年段, 文 in 月食.items():
+    记录 = 读食(文)
+    首年, 末年 = map(int, 年段.split("-"))
+    if {项[0] for 项 in 记录} != set(range(首年, 末年 + 1)):
+        sys.exit(f"〔外证未成〕月食表 {年段} 有年份缺失或越界")
+    诸食.extend(记录)
 ΔT点 = sorted((y, d) for y, _, _, d in 诸食)
 def ΔT(y):
     lo = max((p for p in ΔT点 if p[0] <= y), default=ΔT点[0]); hi = min((p for p in ΔT点 if p[0] >= y), default=ΔT点[-1])
@@ -92,16 +101,31 @@ def 载(路):
 def 甲子日(授, 年):
     日, _, _, _ = 授.天正經朔(年); 基 = 历日(年 - 1, 12, 1)
     return min((j for j in range(基 - 45, 基 + 30) if (j + 甲子對齊) % 60 == 日), key=lambda j: abs(j - 基)) - 日
-def 朔差(授, 段, 真):
+def 预报年(段):
+    # 一卷从前冬起。多算首尾各一卷，年界由外表决定。
+    return range(段.start - 1, 段.stop + 1)
+
+def 朔差(授, 段, 真, 换算=None):
+    # 月相表按 UT 列年，读朔已把时刻换成京师地方平时。
+    首 = 历日(段.start, 1, 1) + 京師 / 24
+    末 = 历日(段.stop, 1, 1) + 京師 / 24
+    靶 = [t for t in 真 if 首 <= t < 末]
+    if not 靶 or 靶[0] - 首 > 31 or 末 - 靶[-1] > 31 or any(
+            not 28 < 后 - 前 < 31 for 前, 后 in zip(靶, 靶[1:])):
+        raise ValueError("月相表缺朔或次序异常，请复核摘录")
     出 = []; 见 = set()
-    for 年 in 段:
+    for 年 in 预报年(段):
         甲 = 甲子日(授, 年)
         for s in 授.定朔(年, 13):
-            t = 甲 + s["定"] / 10000
-            k = min(range(len(真)), key=lambda i: abs(真[i] - t))
-            if k in 见 or abs(真[k] - t) > 1.5: continue
-            见.add(k); 出.append((t - 真[k]) * 24)
+            t = 甲 + (s["定"] if 换算 is None else 换算(授, s)) / 授.日周
+            if not 首 - 1.5 <= t <= 末 + 1.5: continue
+            k = min(range(len(靶)), key=lambda i: abs(靶[i] - t))
+            if k in 见 or abs(靶[k] - t) > 1.5: continue
+            见.add(k); 出.append((t - 靶[k]) * 24)
+    if len(见) != len(靶):
+        raise ValueError(f"定朔配对不全，命中 {len(见)}／{len(靶)}")
     return 出
+
 def 冬差(授, 段):
     出 = []
     for Y in 段:
@@ -115,24 +139,34 @@ def 箕差(授):
     位 = (积["箕"] - (积["虚"] + 6.0)) % 周
     return {y: 规(授.冬至赤道日度(y + 1)[0] - 位, 周) * 360 / 周 - 规(270.0 - ra) for y, ra in sorted(箕.items())}
 def 食差(授, 段):
+    # 以 NASA 表中标注的年份、食类取样，不以预报首末截断分母。
+    本影 = [x for x in 诸食 if x[0] in 段 and x[2][0] in "TP"]
+    if not 本影: raise ValueError("指定年代未读到本影食")
     预 = []
-    for 年 in 段:
+    for 年 in 预报年(段):
         甲 = 甲子日(授, 年); 朔 = 授.定朔(年, 13)
         for r in 授.交食(年, 13):
             if not r["望"] or r.get("食分", 0) <= 0: continue
             近 = 甲 + 朔[r["月"] - 1]["經"] / 10000 + 14.77
             q = round((近 - 甲 - r["日"]) / 60); 预.append(甲 + 60 * q + r["日"] + r["甚分"] / 10000)
-    预 = sorted(set(round(x, 3) for x in 预)); 首, 末 = 预[0] - 5, 预[-1] + 5
-    本影 = [x for x in 诸食 if 首 <= x[1] <= 末 and x[2][0] in "TP"]
-    中 = [(min(预, key=lambda p: abs(p - x[1])) - x[1]) * 24 for x in 本影 if min(abs(p - x[1]) for p in 预) < 1.5]
+    预 = sorted(set(round(x, 3) for x in 预))
+    中 = []
+    for _, 时, _, _ in 本影:
+        if not 预: break
+        差 = min(预, key=lambda p: abs(p - 时)) - 时
+        if abs(差) < 1.5:
+            中.append(差 * 24)
     return len(本影), 中
-def 统(v): return f"均 {sum(v)/len(v):+.2f}　均方根 {math.sqrt(sum(x*x for x in v)/len(v)):.3f}"
+def 统(v):
+    if not v: return "无命中，误差未验"
+    return f"均 {sum(v)/len(v):+.2f}　均方根 {math.sqrt(sum(x*x for x in v)/len(v)):.3f}"
 
 原 = 载(os.path.join(根, "..", "..", "授时历py", "授時歷七章.py"))
 今 = 载(os.path.join(根, "..", "py", "授時歷今修.py"))
 print("授時歷今修 · 外证（原文 ｜ 今修；单位：时，箕差为今度）\n")
 for 题, 段, 真 in (("定朔 1205–1395", range(1205, 1396), 真朔), ("定朔 2002–2030", range(2002, 2031), 今朔)):
-    print(f"{题}：原文 {统(朔差(原, 段, 真))} ｜ 今修 {统(朔差(今, 段, 真))}")
+    原差, 今差 = 朔差(原, 段, 真), 朔差(今, 段, 真)
+    print(f"{题}（NASA {len(原差)} 朔）：原文 {统(原差)} ｜ 今修 {统(今差)}")
 for 题, 段 in (("冬至 公元1–280", range(1, 281)), ("冬至 1201–1400", range(1201, 1401)), ("冬至 1650–1700", range(1650, 1701)),
                ("冬至 1800–1850", range(1800, 1851)), ("冬至 2001–2030", range(2001, 2031))):
     print(f"{题}：原文 {统(冬差(原, 段))} ｜ 今修 {统(冬差(今, 段))}")
@@ -140,3 +174,78 @@ a, b = 箕差(原), 箕差(今)
 print("冬至点距箕：" + "　".join(f"{y} 原 {a[y]:+.3f} 今 {b[y]:+.3f}" for y in a))
 n, 中原 = 食差(原, range(1205, 1396)); _, 中今 = 食差(今, range(1205, 1396))
 print(f"月食 1205–1395（NASA 本影 {n}）：原文 报中 {len(中原)} 食甚 {统(中原)} ｜ 今修 报中 {len(中今)} 食甚 {统(中今)}")
+if not 中原 or not 中今: sys.exit("〔外证未成〕有版本未命中任何本影食")
+
+# 保持同版的经朔、盈缩差、迟疾差、根数不动。只换角度折成时分的办法。
+# 复原侧直接差分相邻两限，与原文版引擎的展开式交叉核算。
+def 两差(朔):
+    日差, 盈缩 = 朔["盈縮"]
+    月差, 迟疾 = 朔["遲疾"]
+    return (日差 if 盈缩 == "盈" else -日差) + (月差 if 迟疾 == "遲" else -月差)
+
+def 按相对行度(授, 朔):
+    return 朔["經"] + 两差(朔) * 授.日周 / (朔["行度"] - 1)
+
+def 按逐限月行(授, 朔):
+    轉 = 朔["轉歷"] % 授.轉終分
+    歷 = 轉 % 授.轉中
+    月行 = 1.0962
+    if not 81 * 820 <= 歷 < 86 * 820:
+        初 = 歷 < 81 * 820
+        限 = (歷 if 初 else 授.轉中 - 歷) / 820
+        def 差度(序):
+            率 = 授.遲疾
+            return (率["定差"] - (率["立差"] * 序 + 率["平差"]) * 序) * 序 / 1e8
+        损益 = 差度(限 + 1) - 差度(限)
+        月行 += 损益 if (轉 < 授.轉中) == 初 else -损益
+    return 朔["經"] + 两差(朔) * 820 / 月行
+
+print("\n定朔换算对照（各版分别固定根数和两差，均方根单位为分钟）")
+for 版名, 授, 现法 in (("原文", 原, 按逐限月行), ("今修", 今, 按相对行度)):
+    for 段, 真 in ((range(1205, 1396), 真朔), (range(2002, 2031), 今朔)):
+        for 年 in 预报年(段):
+            for 朔 in 授.定朔(年, 13):
+                if not math.isclose(现法(授, 朔), 朔["定"], abs_tol=1e-7, rel_tol=0):
+                    raise ValueError(f"{版名} {年} 朔序{朔['序']}，独立换算与实跑不合")
+        数 = []
+        for 法 in (按相对行度, 按逐限月行):
+            差列 = 朔差(授, 段, 真, 法)
+            数.append(math.sqrt(sum(差 ** 2 for 差 in 差列) / len(差列)) * 60)
+        print(f"{版名} {段.start}–{段.stop-1}　相对行度 {数[0]:.2f}　逐限月行 {数[1]:.2f}")
+
+def 复核世祖行用段():
+    """本纪有载的月份与全段所有朔分别计数，按地方日核对，保留时刻差。"""
+    import runpy
+    对拍 = runpy.run_path(os.path.join(根, "..", "..", "本紀朔", "本紀朔·对拍.py"))
+    记录 = [条 for 条 in 对拍["载靶"]() if 条["帝"] == "世祖" and 条["年"]
+          and 18 <= 条["年"] <= 31 and 条["月"]]
+    史 = {(1263 + 条["年"], "閏" if 条["閏"] else "", 条["月"]): 条["g"] for 条 in 记录}
+    if not 记录 or len(史) != len(记录):
+        raise ValueError("世祖行用段缺记或月名重复")
+    见 = set()
+    全差, 史差, 异日 = [], [], []
+    三合 = 0
+    for 年 in range(1281, 1295):
+        甲 = 甲子日(原, 年)
+        for (闰, 月), 分 in 原.年内月朔(年).items():
+            推 = 甲 + 分 / 原.日周
+            表 = min(真朔, key=lambda 时: abs(时 - 推))
+            if 表 in 见 or abs(推 - 表) > 1.5:
+                raise ValueError(f"{年} {闰}{月}月，月相配对重复或越界")
+            见.add(表)
+            全差.append((推 - 表) * 1440)
+            if int(推) != int(表):
+                异日.append(f"{年} {闰}{月}月")
+            史日 = 史.get((年, 闰, 月))
+            if 史日:
+                史差.append(全差[-1])
+                三合 += (int(推) == int(表) and 史日 == 原.干支(int(表) + 甲子對齊))
+    if len(史差) != len(史) or 见 != {朔 for 朔 in 真朔 if min(见) <= 朔 <= max(见)}:
+        raise ValueError("本纪有缺月或 NASA 朔序未连续配对")
+    print("\n世祖至元十八至三十一年（1281 正月至 1294 年末，大都地方平时，时差单位为分钟）")
+    print(f"有载的可系月记录　本纪、原文版、NASA 三方同日 {三合}／{len(史差)}　原文版较表 {统(史差)}")
+    print(f"全部月朔　原文版与 NASA 同日 {len(全差)-len(异日)}／{len(全差)}　原文版较表 {统(全差)}")
+    if 异日:
+        print("原文版与 NASA 异日　" + "、".join(异日))
+
+复核世祖行用段()

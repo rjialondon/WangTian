@@ -43,11 +43,13 @@ def 条(t): return [l for l in t.split("\n") if re.match(r"\s*[✅❗❓]", l)]
 
 今 = datetime.date.today().strftime("%m%d")
 print(f"四版对拍回执 · {今}　〔由 四版对拍回执·生.py 实跑而生 —— 此纸无一个手打之数〕\n")
+皆合 = True
 for 题, 表 in (("主对拍", 主), ("補拍", 補)):
     行 = {n for _, n in 表.values()}
     print(f"── {题}（{'／'.join(str(x) for x in sorted(行))} 行）──")
     for v in ("py", "cpp", "c", "rust"): print(f"  {v:5} {表[v][0]}")
-    同 = len({x for x, _ in 表.values()}) == 1
+    同 = len(set(表.values())) == 1 and 0 not in 行
+    皆合 = 皆合 and 同
     print(f"  {'✅ 四版同印' if 同 else '❗ **四版不同印**'}\n")
 print("── 默认之跑·判之条（凡 ✅❗❓ 起首之行，不论带「载」否）──")
 for v in ("rust", "cpp", "c"):
@@ -57,10 +59,11 @@ m = re.search(r"同靶相较\**（元史有载之 (\d+) 月）：元史 (\d+)／
 n = re.search(r"本码之全（十二月皆推）：\*\*(\d+)／(\d+)\*\*", 外)
 k = re.search(r"行用之内 (\d+)／(\d+)\s+行用之前 (\d+)／(\d+)", 紀)
 print("── 外靶（实跑所得）──")
-if k: print(f"  元史本紀之朔　行用之内 {k.group(1)}／{k.group(2)} · 反证侧 {k.group(3)}／{k.group(4)}")
+if k: print(f"  元史本紀之朔　行用之内 {k.group(1)}／{k.group(2)} · 行用之前 {k.group(3)}／{k.group(4)}")
 if m or n:
-    print("  NASA 六千年月相表 1282（本线唯一之真外源）")
+    print("  NASA 六千年月相表 1282（正月用于对齐干支）")
     if m: print(f"    同靶相较（元史有载之 {m.group(1)} 月）：元史 {m.group(2)}／{m.group(3)} · 本码 {m.group(4)}／{m.group(5)}")
     if n: print(f"    本码十二月全推：{n.group(1)}／{n.group(2)}")
-for 名, 式 in (("NASA 月相表", m), ("本紀朔", k)):
+for 名, 式 in (("NASA 月相表", m), ("十二月全推", n), ("本紀朔", k)):
     if not 式: print(f"  ❗ 取 {名} 之数不得 —— 其器之出式或已改，此器须随之")
+if not (皆合 and m and n and k): sys.exit(1)

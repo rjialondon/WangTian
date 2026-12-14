@@ -77,6 +77,7 @@ double 入盈縮(double 閏餘);
 double 遲疾差(double 入轉分, int *疾否, double *行度);
 double 入轉(long 积, double 閏餘, int 年);
 double 定限行度(double 轉定度值, int 以分);
+double 朔弦望限行度(double 入轉分);
 double 遲疾限下行度(double 轉定度值);
 double 入定限行度(double 轉定度值);
 
@@ -215,6 +216,8 @@ int    赤道宿度_小計校(小計位 出[4]);
 
 typedef struct { int 月, 無中氣, 含中氣; double 定朔; } 閏位;
 int 置閏(int 年, 勘 k, int n, 閏位 *出);   /* 出须容 n-1；返所出之数 */
+typedef struct { int 月, 閏; double 定朔; } 月朔;
+int 年内月朔(int 年, 勘 k, 月朔 出[13]);  /* 正月至下一正月前，返回月数 */
 
 typedef struct { const char *宿; double 積; } 宿積位;
 typedef struct { const char *宿; double 推, 載, 差; } 異校位;

@@ -29,13 +29,13 @@ def 实():
     """当下之实 —— 皆实跑所得，不取纸上之数。"""
     d = tempfile.mkdtemp()
     subprocess.run(["rustc", "--edition", "2021", "-O", "主.rs", "-o", d + "/r"],
-                   cwd=os.path.join(根, "授时历rust"), capture_output=True)
-    o = subprocess.run([d + "/r", "--对拍"], capture_output=True,
+                   cwd=os.path.join(根, "授时历rust"), capture_output=True, check=True)
+    o = subprocess.run([d + "/r", "--对拍"], capture_output=True, check=True,
                        cwd=os.path.join(根, "授时历rust")).stdout
-    p = subprocess.run([d + "/r", "--補拍"], capture_output=True,
+    p = subprocess.run([d + "/r", "--補拍"], capture_output=True, check=True,
                        cwd=os.path.join(根, "授时历rust")).stdout
     import hashlib
-    主 = hashlib.md5(subprocess.run(["sort"], input=o, capture_output=True, env=dict(os.environ, LC_ALL="C")).stdout).hexdigest()
+    主 = hashlib.md5(subprocess.run(["sort"], input=o, capture_output=True, check=True, env=dict(os.environ, LC_ALL="C")).stdout).hexdigest()
     補 = hashlib.md5(p).hexdigest()
     return {"主印": 主[:12], "補印": 補[:12],
             "主行": len(o.decode().rstrip("\n").split("\n")),
@@ -54,15 +54,19 @@ def 块数(路, 符):
 # ═══ 验绩之表 —— 其源係**实跑之回执**，非人填 ═══════════════════
 # 〔何以取回执而不径实跑〕此二验（本紀朔·对拍 · 天文外证）跑之需数秒，
 #   而其回执係器自生、内查另有条守其新旧 —— 取回执即取实跑，且不重跑。
-def _读(f):
-    q = os.path.join(根, f)
-    return open(q, encoding="utf-8").read() if os.path.exists(q) else ""
+def 最新回执(名):
+    目录 = os.path.join(根, "本紀朔")
+    文件 = [f for f in os.listdir(目录) if re.fullmatch(名 + r"回执·\d{4}\.txt", f)]
+    if not 文件:
+        sys.exit(f"❗ 缺少{名}回执")
+    with open(os.path.join(目录, max(文件)), encoding="utf-8") as 件:
+        return 件.read().replace("**", "")
 
 验绩 = [
-    ("本紀朔·对拍", _读("本紀朔/本紀朔·对拍回执·0922.txt"),
-     r"(?<![0-9])(?:行用之内|全合)\s*\d+／\d+"),
-    ("天文外证", _读("本紀朔/本紀朔·天文外证回执·0922.txt"),
-     r"本码(?:合天文)?\s*\d+／\d+"),
+    ("本紀朔·对拍", 最新回执("本紀朔·对拍"),
+     r"(?<![0-9])(?:行用之内|行用之前|全合)\s*\d+／\d+"),
+    ("天文外证", 最新回执("本紀朔·天文外证"),
+     r"本码(?:合天文|之全（十二月皆推）：)?\s*\d+／\d+"),
 ]
 
 R = 实()

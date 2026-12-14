@@ -178,6 +178,8 @@ int    赤道宿度_小計校(小計位 出[4]);
 
 typedef struct { int 月, 無中氣, 含中氣; double 定朔; } 閏位;
 int 置閏(int 年, 勘 k, int n, 閏位 *出);
+typedef struct { int 月, 閏; double 定朔; } 月朔;
+int 年内月朔(int 年, 勘 k, 月朔 出[13]);  /* 正月至下一正月前，返回月数 */
 
 typedef struct { const char *宿; double 積; } 宿積位;
 typedef struct { const char *宿; double 推, 載, 差; } 異校位;

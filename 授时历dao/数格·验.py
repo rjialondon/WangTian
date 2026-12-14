@@ -244,8 +244,8 @@ def 主():
             raise SystemExit(果.returncode if 果.returncode > 0 else 128 - 果.returncode)
 
     try:
-        for 名, 入口, 今修, 行数 in [("原文", 望天 / "授时历cpp/对拍·取py.py", False, 471),
-                                    ("今修", 望天 / "授时历今修/py/对拍.py", True, 449)]:
+        for 名, 入口, 今修, 行数 in [("原文", 望天 / "授时历cpp/对拍·取py.py", False, 560),
+                                    ("今修", 望天 / "授时历今修/py/对拍.py", True, 538)]:
             文 = 取参考(入口, 今修)
             (验场 / f"{名}.参考.tsv").write_text(文, encoding="utf-8")
             if len(文.splitlines()) != 行数:

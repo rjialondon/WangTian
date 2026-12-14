@@ -43,6 +43,8 @@ def 记(ok, 条, 详文=""): 出.append((ok, 条, 详文))
 def 跑(脚, *参):
     """跑一件，返其 stdout（stderr 另返）"""
     r = subprocess.run([sys.executable, P(脚), *参], capture_output=True, cwd=根)
+    if r.returncode:
+        记(False, f"{脚} 退出码 {r.returncode}", r.stderr.decode("utf-8", "replace")[-400:])
     return r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
 
 # ═══ 一 · 器生之纸与其源齐否 ═══════════════════════════════════
@@ -181,12 +183,15 @@ if m:
     记(m.group(3) == "0", f"实跑·本紀朔 正文{m.group(1)}·考證{m.group(2)}·夾注{m.group(3)}",
        "夾注非零 —— 若真有，须查；0919 之「第四层」係幻影，见 本紀朔·夾注.tsv")
 else: 记(False, "实跑·本紀朔·取", (e.strip() or "无输出")[:80])
-o, e = 跑("本紀朔/本紀朔·取.py", "--净")
-m = re.search(r'余 (\d+) 条', o)
-if m:
-    仓净 = P("本紀朔/本紀朔·净靶.tsv")
-    n仓 = sum(1 for l in 读(仓净).splitlines() if l and l[0].isdigit()) if os.path.exists(仓净) else -1
-    记(int(m.group(1)) == n仓, f"净靶 实跑{m.group(1)} 合仓中{n仓}")
+def 表列(文):
+    return [行 for 行 in 文.splitlines() if 行 and not 行.startswith("#")]
+
+for 名, 参数列 in (("靶", []), ("净靶", ["--净"]), ("疑", ["--疑"]), ("夾注", ["--夾注"]), ("卷末考證", ["--校记"])):
+    实取 = o if 名 == "靶" else 跑("本紀朔/本紀朔·取.py", *参数列)[0]
+    仓表 = P("本紀朔", f"本紀朔·{名}.tsv")
+    行列 = 表列(实取)
+    记(bool(行列) and os.path.isfile(仓表) and 行列 == 表列(读(仓表)),
+       f"本紀朔·{名} 实取与仓中逐行相合（{len(行列)-1} 条）")
 
 # ═══ 五 · 已撤之说，有无脱离存拙之标而复现 ═════════════════════
 # 〔判法·启发式〕已撤之语本当只见于存拙之记；若其近旁（前後四百字）无撤／存拙／旧／已过
@@ -275,8 +280,8 @@ _r = subprocess.run([sys.executable, P("诸率/诸率·哑者·验.py"), "--核"
 #   **式不合码，必是式错或码错，二者必有一错**；器不替人判其谁错。
 _r = subprocess.run([sys.executable, P("歷經/式·验.py")], capture_output=True, cwd=根)
 _o = _r.stdout.decode("utf-8", "replace")
-_m = re.search(r"── (\d+)／(\d+) 合", _o)
-记(_r.returncode == 0, f"数学式逐点合本码（{_m.group(1) if _m else '?'}／{_m.group(2) if _m else '?'}）",
+_m = re.search(r"── (\d+)／(\d+) 式合", _o)
+记(_r.returncode == 0 and _m is not None and _m[1] == _m[2], f"数学式逐点合本码（{_m.group(1) if _m else '?'}／{_m.group(2) if _m else '?'}）",
    _o.strip()[-400:])
 
 # ═══ 廿二 · 諸率关系之数未悄然改否 ══════════════════════════════
@@ -598,6 +603,14 @@ else:
        f"生 {md5(_外.strip())[:8]} / 仓 {md5(读(_仓外).strip())[:8]}"
        " —— 须 `python3 本紀朔/本紀朔·天文外证.py > 本紀朔/本紀朔·天文外证回执·MMDD.txt`（MMDD 取今日）")
 
+_紀, _err = 跑("本紀朔/本紀朔·对拍.py")
+记("行用之内 57／57" in _紀, "世祖至元十八至三十一年 57 条朔日全合", _紀[:500])
+_紀册 = sorted(f for f in os.listdir(P("本紀朔")) if re.fullmatch(r"本紀朔·对拍回执·\d{4}\.txt", f))
+记(bool(_紀册) and bool(_紀.strip()) and _紀.strip() == 读(P("本紀朔", _紀册[-1])).strip(),
+   "本紀朔对拍回执合实跑", _err[-300:] or "请复核最新本紀朔对拍回执")
+_界 = subprocess.run([sys.executable, "-B", P("验算/年界·验.py")], capture_output=True, cwd=根)
+记(_界.returncode == 0, "原文及今修四版置閏、年界、歲差与首弦", (_界.stdout + _界.stderr).decode("utf-8", "replace")[-700:])
+
 # ═══ 三八之五 · 四版各自之复跑回执，合实跑否 ════════════════════
 # 〔此条所立之由 · 0922 人问「各自版本下有自己的复跑，怎么样？还是说望天需要一个总复跑？」〕
 #   一查乃知：四版本已各有一份 0919 之跑机回执 —— 而那是 0919 手跑一次留下的快照，
@@ -772,7 +785,7 @@ for _v, _路 in (("rust", "授时历rust/授時歷.rs"), ("py", "授时历py/授
 #   **此形若不验，便是一篇好看的假话** —— 而它偏偏最能唬人（看着比原式还清楚）。
 #   故立此条：`祖公式·验.py` 以其形实算，与本码逐年相比；不合即红。
 _祖, _err = 跑("验算/祖公式·验.py")
-记(bool(_祖.strip()) and "分毫不差" in _祖, "祖公式与本码逐年分毫不差",
+记(bool(_祖.strip()) and "逐年合于 1e-9 度内" in _祖, "祖公式与本码逐年合于 1e-9 度内",
    (_祖.strip()[:300] if _祖.strip() else f"验器无输出：{_err.strip()[:100]}"))
 
 # ═══ 报 ═══════════════════════════════════════════════════════
