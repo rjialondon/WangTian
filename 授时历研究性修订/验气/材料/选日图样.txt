@@ -1,0 +1,94 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>望天 · 己卯冬选日</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1e8;color:#17393b;font:16px/1.7 system-ui,sans-serif;--朱:#a13d24;--青:#11645f;--边:#d5d8cd}
+main{max-width:1000px;margin:auto;padding:25px 3% 60px}header{background:#10393b;color:#fffcf1;padding:25px 30px;border-radius:14px}
+h1,h2,h3{font-family:Georgia,"Songti SC",serif;line-height:1.3;margin:6px 0 12px}h1{font-size:clamp(26px,4vw,40px)}h2{font-size:clamp(21px,3vw,27px)}h3{font-size:19px}
+header span{color:#e8c991;letter-spacing:3px;font-size:14px}p{margin:6px 0 12px}header p{color:#e0eeea;margin-bottom:0}
+section{background:#fffdf8;border:1px solid var(--边);border-radius:12px;padding:20px 24px;margin:16px 0}
+.题{color:var(--朱);letter-spacing:2px;font-weight:600;font-size:13px}.行{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.板{padding:12px 16px;margin:12px 0;background:#efeee5;border-radius:8px}.栏{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+button,select{font:inherit;font-size:14px;border:1px solid #a5b4ac;border-radius:6px;background:#fffef9;padding:6px 10px;cursor:pointer;color:inherit}
+button:hover,select:hover{border-color:var(--青)}button[aria-pressed=true]{background:var(--青);color:white;border-color:var(--青)}
+.签,small,footer{font-size:14px;color:#536964}a,strong,summary{color:var(--青)}b{color:var(--朱)}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:5px;border-bottom:1px solid var(--边)}
+th{font-weight:500;color:#47635c}summary{cursor:pointer;padding:8px 0}td button{padding:2px 10px}
+#六选{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#六选 button{font-size:18px;font-weight:600;padding:8px 0}#六选 span{font-size:14px;font-weight:400;display:block}
+#条 div{display:grid;grid-template-columns:80px 1fr 44px;gap:8px;align-items:center;margin-bottom:4px;font-size:14px}
+#条 i{background:#a9c4b8;height:13px;border-radius:2px}#条 i.首{background:var(--青)}#判{min-height:84px}.禁{opacity:.53}
+#数列{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
+#数列 button{font-family:monospace;letter-spacing:2px}
+@media(max-width:700px){.栏{grid-template-columns:1fr;gap:12px}header,section{padding:15px}.板{padding:10px 12px}}
+@media(max-width:480px){body{font-size:15px}main{padding:12px 9px 30px}header,section{padding:12px}table{font-size:12px}td,th{padding:4px 2px}button,select{font-size:13px;padding:5px 7px}#数列{grid-template-columns:repeat(3,1fr)}#六选 span{font-size:12px}#六选 button{font-size:16px}}
+</style>
+<main>
+<header><span>望天　/　验气　·　己卯冬</span><h1>原书十六式之外，还有六种取法</h1><p>从28个测日重新选日。先看日期自己能配出什么，再试新添的六式能否同报戌初二刻。</p></header>
+<section><div class="题">一　只看日期</div><h2>哪一个中点聚到的日期对最多？</h2>
+<p>每两个测日各取正午，按共同中点归组。每对再找同侧相邻一天作法。撤掉一两天试试，按日期对数和按算式数，选出的中点会一样吗？</p>
+<div class="行"><select id="删一" aria-label="撤去第一个测日"></select><select id="删二" aria-label="撤去第二个测日"></select><button id="还">还原</button></div>
+<div class="栏"><div><div id="总" class="板" aria-live="polite"></div><small>中点以九月初一子正为零，单位为日。列出前五组及与第五组并列者。</small></div><div><p class="签">正午中点　/　共同取对数</p><div id="条"></div></div></div>
+<p class="签">撤去只影响本节。全表按日期对数选出10对，按邻日式数则有两个中点并列22式。它们相差半日。</p>
+</section>
+<section><div class="题">二　原书十六式一律同刻</div><h2>亲手组合六式</h2>
+<p>点击甲至己，指定哪几式要同报戌初二刻。能成立时，下方给出一组正推过的合成影。不能成立时，显示哪条关系有冲突。</p>
+<div id="六选"></div>
+<div id="判" class="板" role="status"></div>
+<div class="行"><button id="最少">仅乙同刻</button><button id="最多">六式全同</button><button id="全否">六式全异</button>
+<select id="商法" aria-label="商法"><option>留余</option><option>截商</option><option>近商</option></select></div>
+<details><summary>查看全部可行组合</summary><small>从左到右依次为甲乙丙丁戊己。1为同刻，0为异刻。每个按钮对应一组人为构造的28笔影。</small><div id="数列"></div></details>
+<div id="例区"><h3 id="例题"></h3><div id="六表"></div>
+<details><summary>核对原书十六式与合成影</summary><div id="原表"></div><p class="签" id="单位"></p><div id="合成"></div></details></div>
+<p class="签">前提是同侧影长严格单调、同用减商折半和同一种商法，原书的“同”指同日同刻。所示全部影值均为合成反例，不作元代实测。</p></section>
+<section><div class="题">三　推导</div><h2>为什么乙式一定同刻？</h2>
+<p>《元史》卷五十二第22266至22270行，以癸巳和甲戌相减，或改取壬辰和乙亥相减。将四日按日期记作第76、77、81、82号。</p>
+<div class="板">第七式　v = (影77 − 影81) ÷ (影81 − 影82)<br>第八式　p = (影76 − 影82) ÷ (影77 − 影76)<br>候选乙　q = (影76 − 影82) ÷ (影81 − 影82)</div>
+<p>消去共同影差，得到 <strong>q = (p + p × v) ÷ (1 + p)</strong>。它是 p 和 v 的加权平均，必居两者之间。三式都从同一中点减去半个商，故第七、八式同刻时，乙也同刻。</p>
+<p>同理还可推出戊合则丁合、丁合则己合。完整证明和余下三式的自由度见<a href="选日说明.md">选日说明</a>。</p></section>
+<footer>望天 · Jia Runzhang　|　李谦《授时历议》记录了治历团队的取对。此页的枚举、推论与合成数据均为今天的研究。<a href="望天·验气.html">返回七日验气</a></footer>
+</main>
+<script>
+const D=/*数据*/,g=x=>document.getElementById(x),ids=Object.keys(D.t).map(Number).sort((a,b)=>D.t[a]-D.t[b]),letters=Array.from('甲乙丙丁戊己');
+function choose(){
+ let skips=new Set([+g('删一').value,+g('删二').value]),ds=ids.filter(i=>!skips.has(i)).map(i=>D.t[i]),map=new Map();
+ for(const a of ds)for(const b of ds)if(a<b){
+ let k=a+b,v=map.get(k)||[k,0,0];v[1]++;
+ for(let u of [a,b])for(let w of [u-1,u+1])if((2*w-k)*(2*u-k)>0&&ds.includes(w))v[2]++;
+ map.set(k,v)}
+ let list=[...map.values()].sort((a,b)=>b[1]-a[1]||a[0]-b[0]),top=list[0][1],best=Math.max(...list.map(r=>r[2]));
+ let fmt=(k)=>(k+1)/2;
+ g('总').innerHTML=ds.length+' 个测日，共 '+ds.length*(ds.length-1)/2+' 对。<br>按取对数　<strong>'+list.filter(r=>r[1]===top).map(r=>fmt(r[0])).join('、')+' 日</strong>，各 '+top+' 对。<br>按式数　'+list.filter(r=>r[2]===best).map(r=>fmt(r[0])).join('、')+' 日，各 '+best+' 式。';
+ g('条').innerHTML=list.filter(r=>r[1]>=list[4][1]).map(([k,n,f])=>'<div><span>'+fmt(k)+' 日</span><i class="'+(n===top?'首':'')+'" style="width:'+n*10+'%"></i><span>'+n+' 对</span></div>').join('')
+}
+for(let x of ['删一','删二']){g(x).innerHTML='<option value="0">不撤日期</option>'+ids.map(i=>'<option value="'+i+'">'+i+' '+D.label[i]+'</option>').join('');g(x).onchange=choose}
+g('还').onclick=()=>{g('删一').value=g('删二').value='0';choose()};
+function calc(s,name,mode){
+ let [a,b,c,d]=D.eq[name],k=D.t[a]+D.t[b],x=100*(s[a]-s[b]),y=Math.abs(s[c]-s[d]);
+ let n=mode===0?x:mode===1?Math.floor(x/y)*y:Math.floor((2*x+y)/(2*y))*y;
+ let den=2*y,t=(50*(k+1)-6800)*den-n,half=Math.floor(6*t/(den*25)),mark=Math.floor((6*t-25*half*den)/(6*den));
+ let label='子丑寅卯辰巳午未申酉戌亥'[(Math.floor((half+1)/2))%12]+(half%2?'初':'正')+'〇一二三四'[mark]+'刻';
+ return {name,ab:a+'、'+b,cd:c+'、'+d,q:(x/y).toFixed(4),label,hit:6*t>=487*den&&6*t<493*den}
+}
+function table(rows){return '<table><thead><tr><th>式</th><th>晷差两日</th><th>一日差</th><th>原商刻</th><th>报刻</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.name+'</td><td>'+r.ab+'</td><td>'+r.cd+'</td><td>'+r.q+'</td><td>'+(r.hit?'<strong>'+r.label+'</strong>':'<b>'+r.label+'</b>')+'</td></tr>').join('')+'</tbody></table>'}
+function mask(s,k){return letters.map(ch=>+calc(s,'候'+ch,k).hit).join('')}
+let bits='010101';
+function paint(b){
+ bits=b;let k=g('商法').selectedIndex;
+ [...g('六选').children].forEach((v,i)=>{v.setAttribute('aria-pressed',String(bits[i]==='1'));v.children[0].textContent=bits[i]==='1'?'同刻':'异刻'});
+ let fail=[];if(bits[1]==='0')fail.push('第七式和第八式同刻，乙必同刻');if(bits[4]==='1'&&bits[3]==='0')fail.push('戊同刻会使丁同刻');if(bits[3]==='1'&&bits[5]==='0')fail.push('丁同刻会使己同刻');
+ let loc=D.sh.findIndex(s=>mask(s,k)===bits);
+ if((loc<0)!==(fail.length>0))throw Error('反例与约束不合');
+ g('判').innerHTML=fail.length?'<b>这组不成立。</b>'+fail.join('。')+'。':'<strong>这组能成立。</strong> 原书16式都报戌初二刻，另有 '+[...bits].filter(i=>i==='1').length+' 式同刻。64种排列里共有16种可行。';
+ g('例区').hidden=!!fail.length;
+ [...g('数列').children].forEach((x,i)=>x.setAttribute('aria-pressed',String(i===loc)))
+ if(fail.length)return;
+ let s=D.sh[loc],six=letters.map(n=>calc(s,'候'+n,k)),orig=Array.from({length:16},(_,i)=>calc(s,'原'+(i+1),k));
+ if(!orig.every(r=>r.hit))throw Error('原式未合');
+ g('例题').textContent='合成例 '+(loc+1)+'　'+g('商法').value;
+ g('六表').innerHTML=table(six);g('原表').innerHTML=table(orig);
+ g('单位').textContent='合成影统一乘以 '+D.unit+' 后列整数。原商展示到小数点后四位，报刻按整数分子分母核对。';
+ g('合成').innerHTML='<table>'+ids.map(n=>'<tr><td>'+n+'</td><td>'+D.label[n]+'</td><td>'+s[n]+'</td></tr>').join('')+'</table>'
+}
+letters.forEach((ch,i)=>{let v=document.createElement('button');v.innerHTML=ch+'<span></span>';v.onclick=()=>paint(bits.slice(0,i)+(bits[i]==='1'?'0':'1')+bits.slice(i+1));g('六选').append(v)});
+D.sh.forEach(s=>{let v=document.createElement('button');v.textContent=mask(s,0);v.onclick=()=>paint(v.textContent);g('数列').append(v)});
+g('最少').onclick=()=>paint('010000');g('最多').onclick=()=>paint('111111');g('全否').onclick=()=>paint('000000');g('商法').onchange=()=>paint(bits);choose();paint(bits);
+</script></html>

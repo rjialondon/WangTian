@@ -1,0 +1,35 @@
+望天 · 授時歷之四版复原（Wangtian: a four-language reconstruction of the Shoushi calendar）
+Copyright 2026 Jia Runzhang
+
+This product includes software and documentation developed by Jia Runzhang.
+本仓之码与文，係 Jia Runzhang 所作。凡转用、改作、再发布者，须保留本文件，署其名。
+
+────────────────────────────────────────────────────────────────
+所携古籍（藏经阁/）不属上述之约 · The bundled classical texts are licensed separately:
+
+  藏经阁/ 所载十二部古籍，原文係古人所撰，属公有领域；
+  其数字录文出自 Kanseki Repository 漢籍リポジトリ（https://www.kanripo.org）
+  经 BGC 中华经典古籍精校转收者十部，出自维基文库（https://zh.wikisource.org）者二部，
+  皆依 CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/）。
+  另 编年记（年号·干支·公元逐年对照）取自 DDBC／DILA 时间规范资料库
+  （Dharma Drum Buddhist College / DILA, Time Authority Database），
+  依 CC BY-SA 3.0（https://creativecommons.org/licenses/by-sa/3.0/）。
+  各书之署名与本仓所作之改动，见 所携古籍·来路.md。
+
+  The twelve texts under 藏经阁/ are public-domain works; their digital
+  transcriptions come from the Kanseki Repository (via BGC) and Chinese
+  Wikisource, and are redistributed under CC BY-SA 4.0. The era-name
+  chronology table 编年记 is derived from the DDBC/DILA Time Authority
+  Database and redistributed under CC BY-SA 3.0. Per-text attribution and a
+  description of changes are in 所携古籍·来路.md.
+
+────────────────────────────────────────────────────────────────
+香炉成品（香炉成品/）不属上述诸约 · The prebuilt Xianglu binaries are licensed separately:
+
+  香炉成品/ 下之成品包，版权归 Jia Runzhang；许下载与运行，不许商用、再发布、改后再发布或出售。
+  条款见 香炉成品/说明.md。Apache-2.0 与 CC BY 4.0 皆不及之。
+
+  The prebuilt binaries under 香炉成品/ are Copyright Jia Runzhang. They may be
+  downloaded and run for personal study, research and reproducing this
+  repository's results, but not used commercially, redistributed, modified
+  for redistribution, or sold. See 香炉成品/说明.md. Neither Apache-2.0 nor CC BY 4.0 applies to them.

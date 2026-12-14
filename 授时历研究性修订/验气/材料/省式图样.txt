@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>望天 · 己卯冬省式</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1e8;color:#17393b;font:16px/1.65 system-ui,sans-serif;--朱:#9c3e25;--青:#10615c;--边:#d5d8cd}
+main{max-width:1000px;margin:auto;padding:24px 3% 48px}header{background:#10393b;color:#fffcf1;padding:24px 28px;border-radius:13px}
+h1,h2,h3{font-family:Georgia,"Songti SC",serif;line-height:1.35;margin:6px 0 12px}h1{font-size:clamp(26px,4vw,38px);text-wrap:balance}h2{font-size:clamp(20px,3vw,26px)}
+header span{color:#e8c991;letter-spacing:3px;font-size:14px}p{margin:6px 0 10px}header p{color:#dcecea;margin:0}
+section{background:#fffcf5;border:1px solid var(--边);border-radius:12px;padding:20px 24px;margin:14px 0}
+.题{color:var(--朱);letter-spacing:2px;font-weight:650;font-size:13px}.行{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.板{padding:12px 16px;margin:14px 0;background:#eeefe6;border-radius:8px;border-left:3px solid var(--青)}.板 p:last-child{margin-bottom:0}
+button,select{font:inherit;font-size:14px;border:1px solid #a5b4ac;border-radius:6px;background:#fffef9;padding:6px 10px;cursor:pointer;color:inherit}
+button:hover,select:hover{border-color:var(--青)}button[aria-pressed=true]{background:var(--青);color:white;border-color:var(--青)}
+small,footer,.注{font-size:14px;color:#506763}a,strong,summary{color:var(--青)}b{color:var(--朱)}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:5px;border-bottom:1px solid var(--边)}th{font-weight:550;color:#47635c}summary{cursor:pointer;padding:8px 0}
+#式列{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:13px 0}
+#式列 button{font-size:18px;font-weight:600;padding:6px 0}#式列 span{font-size:13px;font-weight:400;display:block}
+#式列 .夹:not([aria-pressed=true]){border-style:dashed;background:#e7efeb}
+#式列 .偏[aria-pressed=true]{background:var(--朱);border-color:var(--朱)}
+.签{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0 5px}
+.签 label{font-size:14px}tr.着{background:#f9e6d8}tr.看{background:#e0eee9}
+.对{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.对 label{background:#eeefe6;padding:12px;text-align:center;border-radius:8px}
+.对 small{display:block}.对 select{margin:0 5px}#补{max-width:100%}.列{display:flex;flex-wrap:wrap;gap:8px 20px;color:#425f59;font-size:14px}
+footer{margin-top:20px}a{text-underline-offset:3px}
+@media(max-width:700px){header,section{padding:15px}#式列{grid-template-columns:repeat(4,1fr)}.对{grid-template-columns:1fr}.对 label{display:flex;align-items:center;justify-content:center;gap:5px}.对 small{margin-left:5px}}
+@media(max-width:500px){body{font-size:15px}main{padding:10px 8px 28px}header,section{padding:13px}.板{padding:10px}button,select{font-size:13px;padding:5px 7px}table{font-size:12px}td,th{padding:5px 2px}#式列 button{font-size:16px}#式列 span,small,.注{font-size:13px}.对 label{padding:8px 2px}.对 small{font-size:12px}.签{gap:5px}}
+#尺{height:10px;border-radius:2px;position:relative;background:#d5dacf;margin:40px 15px 44px}
+#尺 i{background:var(--青);height:100%;position:absolute;border-left:2px solid var(--朱);border-right:2px solid var(--朱)}
+#尺 span{position:absolute;top:-30px;transform:translateX(-50%);white-space:nowrap;font-size:14px}
+#尺 .点{top:15px;color:var(--朱)}#量{width:100%;accent-color:var(--青);margin:6px 0}
+</style></head>
+<body><main>
+<header><span>望天　/　验气　·　己卯冬</span><h1>十六式里，哪两式能推回？</h1>
+<p>郭守敬等人治历时，同一组测日换了几种算法。假如只留下报刻，哪些结果还能从别式推出？</p></header>
+<div class="签"><div class="行" aria-label="选取范围"><button id="原">原书 16 式</button><button id="增">假设 22 式均合</button></div>
+<small>只用日期、取对和合成影 · 无现代星历</small></div>
+<section><div class="题">一　逐式试撤</div><h2 id="题"></h2>
+<p id="说"></p>
+<div class="签"><div class="行"><button id="基">全合对照</button><button id="八">试第八式</button></div>
+<label>取商　<select id="商法"><option>留余</option><option selected>截商</option><option>近商</option></select></label></div>
+<div id="式列"></div>
+<div class="板" id="判" aria-live="polite"></div>
+<div id="关键"></div>
+<details><summary>展开全组算式与合成影</summary><div id="全表"></div><p class="注">影长采用同一任意单位。号数沿用工作本摘录顺序，跨行复引的第 100 号并入 98 号。</p><div id="影"></div></details>
+<small>商以刻计。留余保留分数，截商舍去小数，近商取最接近的整数，逢半进一。日内刻等于 100 减去取商的一半。</small>
+</section>
+<section><div class="题">二　保留余数</div><h2 id="精题"></h2>
+<p>选一组遮掉的式号。只拿其余各式的完整商，能补出遮掉的值。换成报刻后，再看第一节的反例。</p>
+<label>遮去　<select id="补"></select></label>
+<div id="精判" class="板" aria-live="polite"></div>
+<small>表中 q 为晷差除以一日差，以日为单位。比如 q₄ = q₇ × (1 + q₈) / (1 + q₇)。分数代入，算完再乘 100 化为刻。</small>
+</section>
+<section><div class="题">三　同商异序</div><h2 id="余题"></h2>
+<p id="余说"></p>
+<div class="对" id="三对"></div>
+<p id="余判" aria-live="polite"></p>
+<details><summary>查看这一组影长与原商</summary><div id="余影"></div><div id="余表"></div></details>
+<details><summary>只求原书可定的 375 对，哪十一式就够？</summary><p>先假定冬前影渐长、冬后影渐短，183 对同侧关系已知。再用同刻给出的商值区间，下列六种选法都能推出另外 192 对。仅传递长短关系时，只有同时含 4、8 的两种选法够用。</p><ol id="排"></ol></details>
+</section>
+<section><div class="题">四　再加一个条件</div><h2>丁丑比己丑的影长多少？</h2>
+<p>单独试一个假设。原 11 和未明列的候选戊都报戌初二刻。把 88 到 83 的影长差当作一整段，量一量中间 87 到 85 占多少。</p>
+<div class="板" id="界判"></div>
+<div id="尺"><span style="left:0">88</span><span id="左点" class="点">87</span><i id="段"></i><span id="右点" class="点">85</span><span style="left:100%">83</span></div>
+<label for="量">只演示两原商相等的情形　<output id="量值"></output></label>
+<input type="range" min="3500" max="3850" value="3600" id="量">
+<div id="量判" aria-live="polite"></div>
+<p class="注">切换第一节的商法可改变区间。横条按影长排列，数字是笔号。这个比例只在追加假设下成立，未拿元代实测影长验证。</p>
+</section>
+<footer><a href="省式说明.md">证明与边界</a>　<a href="选日·六式.html">回到选日</a>　<a href="望天·验气.html">回到验气</a>
+<p>据《元史》卷五十二己卯冬「推之亦同」「推之並同」。把它们读成同报癸丑日戌初二刻，假设同一尺度、同侧严格单调，统一采用减商折半法。合成数据用来验证推论的边界，不代表元代观测或古人的选式意图。</p></footer>
+</main><script>
+const 数据=/*数据*/,取=id=>document.getElementById(id)
+let 范围=16,选='8',组,式号
+function 分数(a,b=1){
+ if(!b||!Number.isSafeInteger(a)||!Number.isSafeInteger(b))throw Error('分数越界')
+ if(b<0)return 分数(-a,-b)
+ let x=Math.abs(a),y=b
+ while(y)[x,y]=[y,x%y]
+ const n=a/x,d=b/x
+ return {n,d,加:o=>分数(n*o.d+d*o.n,d*o.d),减:o=>分数(n*o.d-d*o.n,d*o.d),乘:o=>分数(n*o.n,d*o.d),除:o=>分数(n*o.d,d*o.n),字:d===1?String(n):n+'/'+d}
+}
+const 一=分数(1),百=分数(100)
+function 算(影,n,法){
+ const [a,b,c,d]=数据.式[n],实=影[a]-影[b],率=Math.abs(影[c]-影[d])
+ const q=分数(实,率),商=q.乘(百)
+ const 入=法==='留余'?商:分数(Math.floor(法==='截商'?商.n/商.d:(2*商.n+商.d)/(2*商.d)))
+ const 时=百.减(入.除(分数(2)))
+ if(6*时.n<481*时.d||6*时.n>=493*时.d)throw Error('超出示例刻界')
+ const 报=6*时.n>=487*时.d?'戌初二刻':'戌初一刻'
+ return {n,q,商,入,时,报}
+}
+function 式表(行,标=''){
+ return '<table><thead><tr><th>式</th><th>原商刻</th><th>取商</th><th>日内刻</th><th>报刻</th></tr></thead><tbody>'+行.map(r=>
+ '<tr class="'+(r.报==='戌初一刻'?'着':标===r.n?'看':'')+'"><td>'+r.n+'</td><td>'+r.商.字+'</td><td>'+r.入.字+'</td><td>'+r.时.字+'</td><td>'+r.报+'</td></tr>').join('')+'</tbody></table>'
+}
+function 影表([单位,s]){
+ return '<table><thead><tr><th>笔</th><th>日期</th><th>合成影长</th></tr></thead><tbody>'+Object.keys(s).map(i=>'<tr><td>'+i+'</td><td>'+数据.日[i]+'</td><td>'+分数(s[i],单位).字+'</td></tr>').join('')+'</tbody></table>'
+}
+function 余序(){
+ const 键=[0,1,2].map(i=>取('对'+i).value).join(''),例=组.未定[键],影=例[1]
+ const 数=式号.map(n=>算(影,n,'留余'))
+ for(const [i,[a,b]] of [[85,87],[89,94],[95,96]].entries())
+  取('长'+i).textContent=分数(影[a],例[0]).字+' 与 '+分数(影[b],例[0]).字
+ if(数.some(r=>r.商.字!=='36'))throw Error('同商未成立')
+ 取('余判').innerHTML='<strong>'+范围+' 式的完整商仍全部等于 36 刻。</strong> '+(范围===16?'三对各有三种可能，合计 27 种。':'第一对已定，另两对仍有 9 种组合。')
+ 取('余影').innerHTML=影表(例)
+ 取('余表').innerHTML=式表(数)
+}
+// 每组依次是 P/L、Q/R、Q/L、P/R。设比 = R/L，利用 P+L = Q+R 补另两商。
+function 补全(留){
+ const 得={...留}
+ for(const 号 of [['8','7','4','乙'],['甲','5','6','2'],['戊','11','己','丁']]){
+  const [p,v,u,w]=号.map(n=>留[n])
+  if([p,v,u,w].filter(Boolean).length!==2)continue
+  const 比=p&&v?一.加(p).除(一.加(v)):p&&u?一.加(p).减(u):p&&w?p.除(w):v&&u?u.除(v):v&&w?一.除(一.加(v).减(w)):一.减(u).除(一.减(w))
+  const 首=p||(w?w.乘(比):比.乘(一.加(v)).减(一)),三=一.加(首).减(比)
+  ;[首,三.除(比),三,首.除(比)].forEach((q,i)=>{得[号[i]]=q})
+ }
+ return 得
+}
+function 试补(){
+ const 缺=组.精商[取('补').selectedIndex],影=(组.例[选]||组.例.对照)[1]
+ const 留=Object.fromEntries(式号.filter(n=>!缺.includes(n)).map(n=>[n,算(影,n,'留余').q]))
+ const 得=补全(留)
+ const 行=缺.map(n=>{
+   const q=得[n],核=算(影,n,'留余').q
+   if(q.字!==核.字)throw Error('补商有差')
+   return '<tr><td>'+n+'</td><td>'+q.字+'</td><td>'+q.乘(百).字+'</td><td>'+核.乘(百).字+'</td></tr>'
+ }).join('')
+ const 必=缺.filter(n=>组.留.includes(n))
+ 取('精判').innerHTML='<strong>采用第一节的'+(组.例[选]&&选!=='对照'?'第 '+选+' 式反例':'全合对照')+'</strong><table><thead><tr><th>式</th><th>补得 q</th><th>化刻</th><th>用影直算</th></tr></thead><tbody>'+行+'</tbody></table><p>'+(必.length?'若只留下同刻结论，第 '+必.join('、')+' 式各有可能单独偏刻。':'这一组即使只留下同刻结论，也能保证全组同刻。')+'</p>'
+}
+function 试撤(n){
+ 选=n
+ const 夹=组.夹[n],例=组.例[n]||组.例.对照,影=例[1],法=取('商法').value
+ const 结果=式号.map(i=>算(影,i,法)),偏=结果.filter(r=>r.报==='戌初一刻')
+ for(const b of 取('式列').children)b.setAttribute('aria-pressed',b.value===n)
+ 取('基').setAttribute('aria-pressed',n==='对照')
+ let 判,重点
+ if(夹){
+  判='<strong>第 '+n+' 式可以推回。</strong> 它的原商夹在第 '+夹[0]+'、'+夹[1]+' 式之间。两端同报戌初二刻，它也只能报这一刻。<p class="注">下表展示全合对照。必合的证明见夹商恒等式。</p>'
+  重点=[...夹,n]
+ }else if(n==='对照'){
+  判='<strong>全组合成影对照</strong>　每式的原商恰为 36 刻，全报戌初二刻。选一式试撤，比较结果。'
+  重点=['4','7','8']
+ }else{
+  const 同=Object.keys(影).sort((a,b)=>影[a]-影[b]).join()===Object.keys(影).sort((a,b)=>组.例.对照[1][a]-组.例.对照[1][b]).join()
+  if(!同||偏.length!==1||偏[0].n!==n)throw Error('反例有差')
+  const [a,b,c,d]=数据.式[n]
+  判='<b>只第 '+n+' 式报戌初一刻。</b> 其余 '+(范围-1)+' 式仍报戌初二刻。与全合对照相比，28 笔影长的 378 对长短关系全部不变。'
+  判+='<p class="注">第 '+n+' 式取第 '+a+'、'+b+' 笔之差为实，取第 '+c+'、'+d+' 笔之差的绝对值为法。改变的是一组合成影。</p>'
+  if(n==='8'&&范围===16)判+='<p>第 4 式的商从 36 变成 621/17 刻。'+(法==='截商'?'截商后仍是 36。单看其余十五个截商，完全看不出第 8 式已经偏刻。':'切到截商，看看第 4 式留下的差还在不在。')+'</p>'
+  重点=[...new Set([n,...结果.filter(r=>r.商.字!=='36').map(r=>r.n),...Object.values(组.夹).filter(p=>p.includes(n)).flat()])]
+ }
+ 取('判').innerHTML=判
+ 取('关键').innerHTML=式表(结果.filter(r=>重点.includes(r.n)),n)
+ 取('全表').innerHTML=式表(结果,n)
+ 取('影').innerHTML=影表(例)
+ 试补()
+}
+function 换(k){
+ 范围=k
+ 组=数据.组[k]
+ 式号=Object.keys(数据.式).slice(0,k)
+ for(const i of ['原','增'])取(i).setAttribute('aria-pressed',(i==='原')===(k===16))
+ 取('题').textContent='保住同刻，至少要留 '+组.留.length+' 式'
+ 取('说').textContent=(k===16?'原书十六式中，只有第 4、6 式可从其余式推出。':'加上六个候选，假定全组同刻。此时第 2、4、6、乙、丁、己式都能从余式推出。')+' 选「必留」看单独偏刻的反例，选「可推」看哪两式夹住了它。'
+ 取('式列').innerHTML=式号.map(n=>'<button class="'+(组.夹[n]?'夹':'偏')+'" value="'+n+'">'+n+'<span>'+(组.夹[n]?'可推':'必留')+'</span></button>').join('')
+ 取('精题').textContent='同样留 '+组.留.length+' 式，完整商有 '+组.精商.length+' 种选法'
+ 取('补').innerHTML=组.精商.map(缺=>'<option>'+缺.join('、')+'</option>').join('')
+ 取('补').selectedIndex=组.精商.findIndex(r=>r.includes('8'))
+ 取('余题').textContent=k===16?'十六式的商完全一样，还有三对分不清':'多算一式，能定下哪一对？'
+ 取('余说').textContent=k===16?'把每个商都固定为整三十六刻。任意调换下面三对的长短，看看有没有一式跟着动。':'候选丁、戊、己只需有一式满足正商小于一日，配合原式就能定下 85 长于 87。这里让二十二式都恰为三十六刻。'
+ 取('三对').innerHTML=[[85,87],[89,94],[95,96]].map(([a,b],i)=>'<label>'+a+' 比 '+b+'<select id="对'+i+'" '+(i===0&&k===22?'disabled':'')+'><option>长</option><option>等</option><option>短</option></select><small id="长'+i+'"></small></label>').join('')
+ 试撤('8')
+ 余序()
+}
+function 试量(){
+ const 法=取('商法').value
+ const [低,高,含低,含高,下,上,含下,含上]=数据.界[法]
+ const 读=s=>分数(...s.split('/').map(Number)),百分=q=>(100*q.n/q.d).toFixed(2)+'%'
+ const 入=Number(取('量').value),q=分数(入,10000),左=q.除(一.加(q)),右=一.减(左),宽=右.减(左)
+ const a=读(低),b=读(高),在内=(入*a.d>10000*a.n||含低==='1'&&入*a.d===10000*a.n)&&(入*b.d<10000*b.n||含高==='1'&&入*b.d===10000*b.n)
+ 取('界判').innerHTML=法+'下，<strong>'+下+(含下==='1'?' ≤ ':' < ')+'影差比'+(含上==='1'?' ≤ ':' < ')+上+'</strong>，约在 '+百分(读(下))+' 至 '+百分(读(上))+' 之间。'
+ 取('量值').textContent=(入/100).toFixed(2)+' 刻'
+ 取('左点').style.left=取('段').style.left=百分(左)
+ 取('右点').style.left=百分(右)
+ 取('段').style.width=百分(宽)
+ 取('量判').innerHTML='中段占 '+宽.字+'，约 '+百分(宽)+'。'+(在内?'<strong>两式都报戌初二刻。</strong>':'<b>已越出戌初二刻。</b>')
+}
+取('量').oninput=试量
+试量()
+取('原').onclick=()=>换(16)
+取('增').onclick=()=>换(22)
+取('基').onclick=()=>试撤('对照')
+取('八').onclick=()=>试撤('8')
+取('商法').onchange=()=>{试撤(选);试量()}
+取('式列').onclick=e=>{const b=e.target.closest('button');if(b)试撤(b.value)}
+取('补').onchange=试补
+取('三对').onchange=余序
+取('排').innerHTML=数据.排.map(r=>'<li>'+r.join('、')+'</li>').join('')
+换(16)
+</script></body></html>

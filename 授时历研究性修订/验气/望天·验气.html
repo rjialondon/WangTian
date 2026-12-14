@@ -1,0 +1,154 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>望天 · 验气 | 从七天重建己卯冬</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1e8;color:#14383c;font:16px/1.65 -apple-system,system-ui,sans-serif;--朱:#a54024;--青:#0d635f;--细:#d7d7ca}
+main{max-width:1020px;padding:24px 3% 56px;margin:auto}
+header{background:#103639;color:#fff9ea;border-radius:14px;padding:25px 30px;position:relative;overflow:hidden}
+h1,h2,h3,.数{font-family:Georgia,"Songti SC",serif;line-height:1.3;font-weight:600}
+h1{font-size:clamp(26px,4vw,40px);margin:12px 0 14px}h2{font-size:24px;margin:0 0 10px}h3{margin:15px 0 6px}p{margin:6px 0 13px}
+header p{max-width:78%;color:#ddece7}header div{color:#e8cb91;font-size:14px;letter-spacing:3px}
+header svg{width:170px;position:absolute;right:3%;top:calc(50% - 85px)}
+section{padding:23px 26px;background:#fffdf8;border:1px solid var(--细);border-radius:14px;margin:15px 0}
+small,.注,footer{font-size:14px;color:#526865}.签{color:var(--朱);font-weight:600;letter-spacing:1px;font-size:13px;margin-bottom:6px}
+b{color:var(--朱)}strong{color:var(--青)}.数{font-variant-numeric:tabular-nums;font-size:32px;display:block;color:var(--青)}
+button,select,input{font:inherit;color:inherit;accent-color:var(--青)}button,select{border:1px solid #acbcb3;padding:6px 11px;background:#fffdf8;cursor:pointer;border-radius:7px;font-size:14px}button:hover{border-color:#a54a26}button[aria-pressed=true],button.主{background:#155654;color:white;border-color:#155654}
+.行{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.组{display:grid;grid-template-columns:1fr 1fr;gap:18px}.板{background:#efeee5;border-radius:10px;padding:13px 16px;margin:12px 0}.列{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0;gap:12px}.列 div{border-top:1px solid var(--细);padding:10px 0}
+#种 button{font-size:13px;padding:7px}#弧{margin-top:10px}#弧 svg{display:block;width:100%;height:auto}
+#法 button{font-variant-numeric:tabular-nums;padding:5px;width:38px}.注 {margin:5px 0 8px}
+input[type=range]{width:100%}summary{cursor:pointer;font-weight:500;padding:6px 0;color:#155654}
+table{width:100%;font-size:14px;border-collapse:collapse;margin:10px 0 14px}td,th{text-align:left;border-bottom:1px solid var(--细);padding:5px 3px;font-variant-numeric:tabular-nums}th{font-weight:500;color:#456761}
+a{color:#175e5b}#推导{min-height:94px}.缺{color:#914428}#日表 td:first-child{width:14%}
+@media(max-width:740px){.组{grid-template-columns:1fr;gap:0}header svg{width:110px;right:0;top:-42px;opacity:.26}header p{max-width:none}header,section{padding:17px}h2{font-size:22px}.数{font-size:27px}.列 div{font-size:13px}.列{gap:8px}.行{gap:6px}}
+@media(max-width:490px){main{padding:12px 10px 30px}section{padding:13px}body{font-size:15px}h1{font-size:24px}h2{font-size:20px}.列{grid-template-columns:1fr 1fr}.列 div:last-child{grid-column:1/-1}td,th{font-size:12px}#法{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}#法 button{width:100%}.板{padding:11px}.数{font-size:24px}}
+</style>
+<main>
+<header><div>望天　·　授时历研究性修订</div><h1>验气　七日推回一冬</h1>
+<p>郭守敬与授时历团队怎样取日影？循着李谦《授时历议》留下的配对，遮去影长与冬至日刻，看看日期还能告诉我们什么。</p>
+<svg viewBox="0 0 180 180" aria-hidden="true" stroke="#d9c49a" fill="none"><circle cx="90" cy="90" r="74" stroke-dasharray="1 4.81" stroke-width="9"/><circle cx="90" cy="90" r="65"/><ellipse cx="90" cy="90" rx="24" ry="64" transform="rotate(32 90 90)"/><path d="M27 124L153 56M90 13V166M30 118Q114 135 150 62"/><circle cx="132" cy="67.5" r="8" fill="#e0b866" stroke="none"/></svg></header>
+<section>
+<div class="签">一　测日</div><h2>先只给七天</h2>
+<p>固定原书十六式的取对、相邻一日的先后和共用中点这三条条件。页面只带七笔月日与干支。点任意一笔撤掉，观察还能补出多少天。</p>
+<div id="种" class="行"></div>
+<div class="列" id="局面" aria-live="polite"></div>
+<div class="板" id="提示"></div>
+<details><summary>逐笔看日期怎样补出</summary>
+<table><thead><tr><th>号</th><th>月日与干支</th><th>求法</th></tr></thead><tbody id="日表"></tbody></table>
+<small>九月初一记作第0日。每个月试29日或30日，假定九月至次年正月之间没有闰月。编号承接卷五十二全表，第100处复用了第98笔。</small></details>
+</section>
+<section>
+<div class="签">二　取对</div><h2>十对测日，共用一个中点</h2>
+<p>弧线连接求晷差的两个正午，细竖线标出共同中点。十六式中有些使用同一对晷差，换了用来相除的日变。</p>
+<div id="弧"></div><div class="行" id="法"></div>
+<div id="推导" class="板"></div>
+<small>按原文所留日期关系建模。卷五十二第22246至22301行，所取方向与相邻关系均已给定。全表查得的共同中点规律用于遮日复原，结果属于内部复核。</small>
+</section>
+<section>
+<div class="签">三　试推</div><h2>同样的日期，能推出不同的刻吗？</h2>
+<p>下面只用人为构造的日影，两边每天各变化100个任意单位。拖动滑块改动两侧的相对位置。程序会重建28笔合成影，再由16式分别正推。</p>
+<div class="行"><button id="一例">商 36 刻</button><button id="二例">商 60 刻</button><label for="规">商余</label><select id="规"><option>留余</option><option>截商</option><option>近商</option></select></div>
+<div class="组"><div><h3>原商　<output id="商"></output></h3>
+<input type="range" aria-label="原商，十分之一刻" id="滑" min="1" max="999" value="360" step="1">
+<div class="行 注" style="justify-content:space-between"><span>0.1 刻</span><span>99.9 刻</span></div></div><div class="板" id="报" aria-live="polite"></div></div>
+<p class="注">百刻一日。留余时，中点往前扣半个商。截商和近商先取整，靠近零或一百时可能落在边界。合成影只用来举反例，不能当作元代观测值或太阳运动曲线。</p>
+<details><summary>展开十六式的合成影复算</summary><table><thead><tr><th>式</th><th>晷差</th><th>一日差</th><th>原商</th><th>所报时刻</th></tr></thead><tbody id="逐式"></tbody></table></details></section>
+<section>
+<div class="签">四　校勘</div><h2>有一天抄偏了，能找到吗？</h2>
+<p>用上面七天重建的表模拟错日。诊断器只看扰动后的日序与配对，依次撤去一笔再试补。可以把两笔一起改动，看它会怎样失手。</p>
+<div class="行"><select id="错号" aria-label="试改编号"></select><select id="偏" aria-label="试改天数"><option value="1">推后一天</option><option value="-1">提前一天</option><option value="30">推后三十天</option><option value="-30">提前三十天</option></select><button id="单" class="主">试一笔</button><button id="双">试两笔</button><button id="三">试三笔</button></div>
+<div id="疑" class="板" aria-live="polite"></div>
+<p class="注">这只能提示回查。两笔同时变动可能误指另一笔，多笔联动也可能完全不留矛盾。原文不作改动。</p></section>
+<footer>望天 · Jia Runzhang　/　郭守敬及元代治历团队的取日、差比与折半法。配对方程、遮日试验和反例为本项目研究。逐日所用仪器仍待考，本页无历史影长、台址坐标或现代星历。<br><a href="https://zh.wikisource.org/zh-hant/元史/卷052">另读《元史》卷五十二</a></footer>
+</main>
+<script>
+const data={"input": {"74": [11, 25, "己巳"], "76": [10, 18, "壬辰"], "84": [12, 3, "丙子"], "89": [10, 7, "辛巳"], "93": [10, 1, "乙亥"], "99": [9, 20, "甲子"], "101": [13, 1, "癸卯"]}, "p": [[73, 74, 74, 75], [78, 80, 77, 78], [78, 80, 79, 80], [77, 81, 76, 77], [77, 81, 77, 78], [77, 81, 80, 81], [77, 81, 81, 82], [76, 82, 76, 77], [83, 85, 84, 85], [87, 88, 86, 87], [87, 88, 87, 83], [90, 92, 89, 90], [90, 92, 90, 91], [93, 95, 94, 95], [96, 97, 97, 98], [99, 101, 98, 101]], "lines": ["22247–22256", "22257–22265", "22257–22265", "22266–22270", "22266–22270", "22266–22270", "22266–22270", "22266–22270", "22271–22275", "22276–22280", "22276–22280", "22281–22286", "22281–22286", "22287–22291", "22292–22296", "22297–22301"]}, $=x=>document.getElementById(x),E=data.p, ids=[...new Set(E.flat())].sort((a,b)=>a-b),seeds=Object.keys(data.input).map(Number),use=new Set(seeds);
+const stem='甲乙丙丁戊己庚辛壬癸',branch='子丑寅卯辰巳午未申酉戌亥',cycle=Array.from({length:60},(_,i)=>stem[i%10]+branch[i%12]);
+function calendar(ks){
+ let out=[];
+ for(let mask=0;mask<16;mask++){
+ let lengths=Array.from({length:4},(_,j)=>29+((mask>>j)&1)),ds={},phase=null,ok=true;
+ for(let n of ks){let [m,d,g]=data.input[n];if(d>(lengths[m-9]||1)){ok=false;break}
+ let x=lengths.slice(0,m-9).reduce((a,b)=>a+b,0)+d-1;ds[n]=x;
+ let z=(cycle.indexOf(g)-x+180)%60;
+ if(phase!==null&&phase!==z){ok=false;break}phase=z}
+ if(ok)out.push({lengths,ds,phase})}return out
+}
+function solve(ds){
+ let d={...ds},sum,why={},change=true;
+ for(let i of Object.keys(ds))why[i]='给定';
+ function put(i,t,w){if(d[i]===undefined){d[i]=t;why[i]=w;change=true}else if(d[i]!==t)throw Error('冲突')}
+ try{while(change){change=false;
+ for(let [a,b,c,e] of E){
+ if(c in d)put(e,d[c]+1,c+' 号后一天');
+ if(e in d)put(c,d[e]-1,e+' 号前一天');
+ if(a in d&&b in d){
+ let v=d[a]+d[b];if(sum===undefined){sum=v;change=true}else if(sum!==v)return null}
+ if(sum!==undefined){
+ if(a in d)put(b,sum-d[a],sum+' − '+a+' 号日序');
+ if(b in d)put(a,sum-d[b],sum+' − '+b+' 号日序')}
+ }}return {d,why,sum}
+ }catch{return null}
+}
+const C=calendar(seeds)[0],S=solve(C.ds),days=S.d,center=(S.sum+1)/2;
+function label(t,c=C){
+ let u=t;let i=0;while(i<4&&u>=c.lengths[i])u-=c.lengths[i++];
+ return ['九月','十月','十一月','十二月','次正月'][i]+(u+1)+'日'+cycle[(t+c.phase)%60]
+}
+function show(){
+ for(let btn of $('种').querySelectorAll('button[data-n]'))btn.setAttribute('aria-pressed',String(use.has(+btn.dataset.n)));
+ let plans=use.size?calendar(use):[],states=plans.map(c=>[c,solve(c.ds)]).filter(x=>x[1]);
+ let rows='',n=0;
+ for(let i of ids){
+ let choices=new Set(states.map(([c,x])=>i in x.d?label(x.d[i],c):'?'));
+ let ok=choices.size===1&&!choices.has('?');
+ if(ok)n++;
+ let text=ok?[...choices][0]:'待定',w=ok?states[0][1].why[i]:'信息不足';
+ rows+='<tr><td>'+i+'</td><td>'+(use.has(i)?'<b>'+text+'</b>':text)+'</td><td>'+w+'</td></tr>'}
+ $('日表').innerHTML=rows;
+ $('局面').innerHTML=[[use.size,'给定测日'],[n-use.size,'可补日期'],[n+' / 28','已知与补出合计']].map(([v,t])=>'<div><span class="数">'+v+'</span>'+t+'</div>').join('');
+ $('提示').innerHTML=(n===28?'四个月依次为 '+C.lengths.join('、')+' 日。两端日序相加都得 '+S.sum+'。按首式减商，商在0至100刻之间且不取端点，保留商余时，至日落在<b>'+label(center-1)+'</b>的后半日。':'只改变本节。'+(use.size?'还剩 '+plans.length+' 种月长组合。只显示所有候选中都可推出且相同的历日。':'没有给定日期。')+'下方实验固定使用初始七日。')
+}
+for(let n of seeds){let b=document.createElement('button');b.textContent=n+' '+label(days[n]);b.dataset.n=n;b.onclick=()=>{if(use.has(n))use.delete(n);else use.add(n);show()};$('种').append(b)}
+let reset=document.createElement('button');reset.textContent='恢复七日';reset.onclick=()=>{seeds.forEach(n=>use.add(n));show()};$('种').append(reset);
+let selected=0;function pick(i){
+ selected=i;let [a,b,c,d]=E[i],pairs=[...new Map(E.map(e=>[e[0],e])).values()].sort((x,y)=>days[x[0]]-days[y[0]]);
+ let width=740;let scale=t=>370+(t-center)*6.8;
+ let svg='<svg viewBox="0 0 740 207" aria-label="十对测日的共同中点"><path d="M14 171H726 M370 6V174" stroke="#9aab9d" stroke-dasharray="4 3" fill="none"/>';
+ pairs.forEach(([l,r],k)=>{let x=scale(days[l]+.5),y=scale(days[r]+.5),h=153-12*k,col=l===a?'#a54024':'#b1c8bf';
+ svg+='<path d="M'+x+' 171 A'+((y-x)/2)+' '+h+' 0 0 1 '+y+' 171" stroke="'+col+'" stroke-width="'+(l===a?4:2)+'" fill="none"/>'});
+ for(let n of [a,b])svg+='<circle fill="#a54024" cx="'+scale(days[n]+.5)+'" cy="171" r="5"/><text x="'+scale(days[n]+.5)+'" y="196" font-size="22" text-anchor="middle" fill="#a54024">'+n+'</text>';
+ $('弧').innerHTML=svg+'<text x="370" y="196" font-size="21" text-anchor="middle" fill="#125957">子正</text></svg>';
+ [...$('法').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ $('推导').innerHTML='<b>第 '+(i+1)+' 式</b>　卷五十二 '+data.lines[i]+' 行<br>求晷差　'+a+' '+label(days[a])+' 与 '+b+' '+label(days[b])+'<br>求日差　'+c+' '+label(days[c])+' 与 '+d+' '+label(days[d])+'<br>正午中点　('+days[a]+' + '+days[b]+' + 1) ÷ 2 = '+center+' 日。';
+}
+E.forEach((e,i)=>{let b=document.createElement('button');b.textContent=i+1;b.onclick=()=>pick(i);$('法').append(b)});
+function stamp(t){
+ // t为二十分之一刻。半辰长25/6刻，先在整数域取商。
+ const x=((t%2000)+2000)%2000,half=Math.floor(x*6/500),rem=Math.floor((6*x-half*500)/120);
+ return branch[Math.floor((half+1)/2)%12]+(half%2?'初':'正')+'〇一二三四'[rem]+'刻'
+}
+function sun(){
+ let q=+$('滑').value,mode=$('规').selectedIndex,peak=center*2000-q;
+ $('商').textContent=(q/10).toFixed(1)+' 刻';
+ let shadow={};for(let n of ids)shadow[n]=200000-Math.abs(2000*days[n]+1000-peak);
+ let answers=new Set(),list='';
+ E.forEach(([a,b,c,d],k)=>{
+ let diff=shadow[a]-shadow[b],rate=Math.abs(shadow[c]-shadow[d]),raw=1000*diff/rate;
+ let s=mode===0?raw:10*Math.floor((raw+(mode===1?0:5))/10),t=(days[a]+days[b]+1)*1000-s;
+ answers.add(t);list+='<tr><td>'+(k+1)+'</td><td>'+diff/20+'</td><td>'+rate/20+'</td><td>'+raw/10+'</td><td>'+stamp(t)+'</td></tr>'});
+ $('逐式').innerHTML=list;let t=[...answers][0],z=Math.floor(t/2000);
+ $('报').innerHTML=(answers.size===1?'16式同得　':'各式分歧　')+label(z)+'<span class="数">'+stamp(t)+'</span>日内 '+((t-z*2000)/20).toFixed(2)+' 刻'
+}
+$('一例').onclick=()=>{$('滑').value=360;sun()};$('二例').onclick=()=>{$('滑').value=600;sun()};$('滑').oninput=sun;$('规').onchange=sun;
+function locate(d){
+ if(solve(d))return [];
+ let out=[];for(let k of ids){let rest={...d};delete rest[k];let p=solve(rest);if(p&&k in p.d)out.push(k)}return out
+}
+function tryit(count){
+ let d={...days},n=+$('错号').value,z=+$('偏').value;
+ let s='';if(count===1){d[n]+=z;s=n+'号移动 '+(z>0?'+':'')+z+' 日。'}else{d[74]--;d[75]--;s='74、75号均提前一天。';if(count===3){d[73]++;s+='73号推后一天。'}}
+ let r=locate(d);$('疑').innerHTML=s+(r.length?'假定只有一笔错，算法指向 <b>'+r.join('、')+' 号</b>。':'<b>全部配对仍然自洽。</b>')+(count===2?'实际改的是另两天，诊断落在了未改动的那一笔。':count===3?'三笔一起移动，日序和与一日差同时保持。':'这次能唯一定位。')
+}
+$('错号').innerHTML=ids.map(i=>'<option value="'+i+'">'+i+' '+label(days[i])+'</option>').join('');
+$('单').onclick=()=>tryit(1);$('双').onclick=()=>tryit(2);$('三').onclick=()=>tryit(3);$('偏').onchange=$('错号').onchange=()=>tryit(1);
+show();pick(0);sun();tryit(1)
+</script></html>
