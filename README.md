@@ -8,7 +8,7 @@
 仓里有两套东西，分开放：
 
 - **原文版**依据《元史》术文，用 Rust、C++、C、Python 和三种道码写法实现。缺表处的复原依据和不确定性列在[自解之词·册](文档/自解之词·册.md)。
-- **今修版**沿用十三项现代校准值。两版都按朔日归中气、按四段取盈缩差。定朔时原文版复原逐限月行，今修版保留校准时的相对行度。
+- **今修版**用十三项现代校准值，另校五星之周率与合應。两版都按朔日归中气、按四段取盈缩差。定朔时两版都按逐限月行。
 
 ## 凭什么信
 
@@ -34,22 +34,22 @@
 
 | 项 | 原文 | 今修 |
 |---|---|---|
-| 定朔 1205–1395 均方根 | 0.481 | **0.256** |
-| 定朔 2002–2030 均方根（检验段） | 1.478 | **0.715** |
+| 定朔 1205–1395 均方根 | 0.481 | **0.236** |
+| 定朔 2002–2030 均方根（检验段） | 1.478 | **0.708** |
 | 冬至 公元 1–280 平均偏差 | −18.3 | **+0.01** |
-| 冬至 1650–1700 平均偏差（检验段） | −6.6 | **+0.06** |
-| 冬至 1800–1850 平均偏差（检验段） | −10.8 | **+0.07** |
-| 冬至 2001–2030 平均偏差 | −17.8 | **+0.06** |
+| 冬至 1650–1700 平均偏差（检验段） | −6.6 | **+0.04** |
+| 冬至 1800–1850 平均偏差（检验段） | −10.8 | **+0.05** |
+| 冬至 2001–2030 平均偏差 | −17.8 | **+0.04** |
 | 冬至点距箕宿距星 1280–2025 | ≤0.33 度 | **≤0.02 度** |
-| 月食 1205–1395 食甚均方根 | 0.479 | **0.244** |
-| 月食 1205–1395 报中（NASA 本影食 292 次） | 268 | **269** |
+| 月食 1205–1395 食甚均方根 | 0.471 | **0.223** |
+| 月食 1205–1395 报中（NASA 本影食 292 次） | **292** | **292** |
 
 月相按 NASA 表列 UT 年份取样，1205–1395 年共 2362 朔，2002–2030 年共 359 朔。
 月食按 NASA 表列年份选取月偏食和月全食。预报两端各多算一年，食甚均方根只统计各版命中的事件。
 
-本仓对「百年消長」的拟合值约为原值的十二分之一。原文每百年消長一分，今修为 0.0832 分（历法之一分是万分之一日，合今 8.64 秒）。
+今修照用郭守敬的公式，只校数。「消長」一项，原文每百年一分；今修每二十年 0.0162 分，合百年 0.081 分，约为原值的十二分之一（历法之一分是万分之一日，合今 8.64 秒）。
 数补不上的也照实列着：月亮的出差、黄白交点的摆动、近日点的移动、宿度随岁差的变化——原公式里本来没有，本仓只指出，不硬补。
-详见 [授时历今修/说明](授时历今修/说明.md)。上表可重算：`python3 -B 授时历今修/外证/外证.py`（联网自取数据；2026-12-12 重取重算，与仓中回执逐字相同）。
+详见 [授时历今修/说明](授时历今修/说明.md)。上表可重算：`python3 -B 授时历今修/外证/外证.py`（联网自取数据；2026-12-12 重取重算；2026-12-22 今修改数后再算，箕宿星位因 SIMBAD 不通，以岁差式代算）。
 
 ## 三条命令先跑起来
 
@@ -97,6 +97,8 @@ rustc -O --edition 2021 授时历rust/主.rs -o "$WT_BUILD/授时历"
 
 跨甲子置闰和年界取月可用 `python3 -B 验算/年界·验.py` 单独复验。它会编译原文与今修各版，逐年核对 1281–1368 年的中气归属和具名月朔。加上 `--香炉 /实际路径/香炉` 可同时复核这一时段的道码三体和今修道码。
 
+各版互拍只能查出彼此不同，查不出一起读错。`python3 -B 验算/读法·验.py` 用古书自载的算例来验读法：《明史》五星积差表、朱載堉所推二十次日月食、明史所记两次日食。`python3 -B 授时历今修/外证/五星外证.py` 以今之行星轨道验五星合日之时，皆不须联网。
+
 核对仓内文、码及对照资料：
 
 ```sh
@@ -138,7 +140,7 @@ python3 -B 内查.py --主阁 /实际路径/藏经阁
 The classical text, a plain-language reading, the formulas and the code are kept side by side, so every step of the algorithm can be traced back to the sentence it comes from.
 
 - **Original version** — Rust, C++, C, Python and three DaoCode renderings implement the *Yuanshi* procedures. The missing lunar speed table is reconstructed from published research.
-- **Recalibrated version** (今修) — thirteen parameters were fitted to astronomical data. It retains the relative lunar speed used in calibration. Both versions use the same rules for solar corrections and month boundaries.
+- **Recalibrated version** (今修) — thirteen parameters, plus the synodic periods and epoch offsets of the five planets, were fitted to astronomical data. The formulas are those of the original version. Both versions use the same rules for solar corrections and month boundaries.
 
 All 57 eligible new-moon dates in the imperial annals for 1281–1294 agree with the reconstruction and the NASA catalogue in Dadu local mean time. Across all 173 lunar months in that period, the reconstruction and NASA agree on the day in 169 cases.
 
@@ -148,7 +150,7 @@ Three checks can be reproduced locally.
 2. **Against itself** — the four language versions are diffed line by line and must produce identical digests.
 3. **Against the sky** — results are compared with NASA lunar-phase and eclipse catalogues and SIMBAD star positions. Only this check says anything about astronomical accuracy.
 
-For 2,362 new moons in 1205–1395, the RMS timing errors are 0.481 h for the reconstruction and 0.256 h for the recalibrated version. For lunar eclipses, the respective RMS errors are 0.479 h and 0.244 h across 268 and 269 matched events out of 292. The comparison includes differences in both the parameters and the lunar speed formula.
+For 2,362 new moons in 1205–1395, the RMS timing errors are 0.481 h for the reconstruction and 0.236 h for the recalibrated version. For lunar eclipses, the respective RMS errors are 0.479 h and 0.244 h across 268 and 269 matched events out of 292. The comparison includes differences in both the parameters and the lunar speed formula.
 
 ```sh
 sh 复跑.sh                  # build all four versions from source, cross-check, run the internal audit

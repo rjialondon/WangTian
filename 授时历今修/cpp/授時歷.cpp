@@ -8,15 +8,16 @@
 using namespace 授時歷;
 
 static int 过 = 0, 总 = 0;
-static const char* 今移[11][2] = {
+static const char* 今移[16][2] = {
     {"通餘 ＝ 歲實 − 360日", "歲實"}, {"通閏 ＝ 歲實 − 12朔實", "歲實·朔實"}, {"歲差 ＝ 周天分 − 歲實", "歲差"},
     {"天周餘分 ＝ 0.5 − 歲餘", "歲實·歲差"}, {"歲差 ＝ 0.5 − 2×歲餘", "歲實·歲差"}, {"「餘七十五秒」＝ 0.25 − 歲餘", "歲實"},
     {"轉差 ＝ 朔實 − 轉終分", "朔實·轉終分"}, {"半周天 − 半歲周日 ＝ 歲差 ÷ 2", "歲實·歲差"},
-    {"中積", "歲實"}, {"通積", "歲實·氣應"}, {"大統氣應", "歲實·氣應"}};
-static bool 移见[11] = {};
+    {"中積", "歲實"}, {"通積", "歲實·氣應"}, {"大統氣應", "歲實·氣應"},
+    {"木星 段日之和", "木周率"}, {"火星 段日之和", "火周率"}, {"土星 段日之和", "土周率"}, {"金星 段日之和", "金周率"}, {"水星 段日之和", "水周率"}};
+static bool 移见[16] = {};
 static int 不合 = 0;
 static int 移号(const char* 名) {
-    for (int i = 0; i < 11; ++i) if (std::strcmp(今移[i][0], 名) == 0) return i;
+    for (int i = 0; i < 16; ++i) if (std::strcmp(今移[i][0], 名) == 0) return i;
     return -1;
 }
 static const char* 判(const char* 名, bool ok) {
@@ -630,9 +631,9 @@ int main(int argc, char** argv) {
     }
     int 见 = 0;
     for (bool b : 移见) 见 += b;
-    if (见 == 11 && 不合 == 0) { std::printf("\n   ── 今修所移 %d/11（皆登记）　不合 0 ──\n", 见); return 0; }
+    if (见 == 16 && 不合 == 0) { std::printf("\n   ── 今修所移 %d/16（皆登记）　不合 0 ──\n", 见); return 0; }
     std::printf("\n   ❗ 自检不净：不合 %d　登记而未见", 不合);
-    for (int i = 0; i < 11; ++i) if (!移见[i]) std::printf(" %s", 今移[i][0]);
+    for (int i = 0; i < 16; ++i) if (!移见[i]) std::printf(" %s", 今移[i][0]);
     std::puts("");
     return 1;
 }

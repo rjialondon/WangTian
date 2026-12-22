@@ -15,7 +15,7 @@ extern const double 土王策;
 #define 半辰法 5000
 #define 刻法   1200
 
-extern const double 周天分, 歲差, 百年消長;
+extern const double 周天分, 歲差, 每限消長;
 extern const double 周天度, 半歲周, 半歲周日, 半周天, 象限;
 extern const double 盈初縮末限, 縮初盈末限;
 typedef struct { double 立差, 平差, 定差; } 三次差;
@@ -48,6 +48,7 @@ double 入盈縮(double 閏餘);
 double 遲疾差(double 入轉分, int *疾否, double *行度);
 double 入轉(double 积, double 閏餘, int 年);
 double 定限行度(double 轉定度值, int 以分);
+double 朔弦望限行度(double 入轉分);
 double 遲疾限下行度(double 轉定度值);
 double 入定限行度(double 轉定度值);
 
