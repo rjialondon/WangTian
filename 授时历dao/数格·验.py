@@ -49,7 +49,7 @@ class 有理数(分数):
 
     def __int__(自):
         自.验恰()
-        return super().__int__()
+        return super().__trunc__()
 
     def __floor__(自):
         自.验恰()
